@@ -37,9 +37,18 @@ async function payloadSizes() {
 }
 
 function installRegionProbe(regionId) {
-  const timing = (window.__laminaBenchmark = {click: null, firstDraw: null, ready: null});
+  const timing = (window.__laminaBenchmark = {
+    click: null,
+    firstWebglDraw: null,
+    firstDraw: null,
+    allChunksLoaded: null,
+    ready: null,
+  });
+  const sceneElement = () => document.querySelector(`main[data-region="${regionId}"] .scene`);
   const markReady = () => {
-    const scene = document.querySelector(`main[data-region="${regionId}"] .scene`);
+    const scene = sceneElement();
+    if (timing.allChunksLoaded === null && scene?.dataset.loadState === 'ready')
+      timing.allChunksLoaded = performance.now();
     if (
       timing.ready === null &&
       timing.firstDraw !== null &&
@@ -63,7 +72,17 @@ function installRegionProbe(regionId) {
     attributes: true,
     attributeFilter: ['data-load-state', 'data-visible-parts'],
   });
-  for (const type of [window.WebGLRenderingContext, window.WebGL2RenderingContext].filter(Boolean))
+  const offscreen = new WeakMap();
+  for (const type of [window.WebGLRenderingContext, window.WebGL2RenderingContext].filter(
+    Boolean,
+  )) {
+    const bind = Object.getOwnPropertyDescriptor(type.prototype, 'bindFramebuffer')?.value;
+    if (!bind) continue;
+    type.prototype.bindFramebuffer = function (target, buffer) {
+      if (target === this.FRAMEBUFFER || target === this.DRAW_FRAMEBUFFER)
+        offscreen.set(this, buffer !== null);
+      return bind.call(this, target, buffer);
+    };
     for (const [name, countIndex] of [
       ['drawArrays', 2],
       ['drawElements', 1],
@@ -80,12 +99,16 @@ function installRegionProbe(regionId) {
           args[0] === this.TRIANGLES &&
           args[countIndex] > 0
         ) {
-          timing.firstDraw = performance.now();
-          markReady();
+          timing.firstWebglDraw ??= performance.now();
+          if (!offscreen.get(this) && this.canvas === sceneElement()?.querySelector('canvas')) {
+            timing.firstDraw = performance.now();
+            markReady();
+          }
         }
         return result;
       };
     }
+  }
 }
 
 async function measure(page, base) {
@@ -100,25 +123,41 @@ async function measure(page, base) {
     if (click === null) throw new Error('The benchmark did not capture the region click');
     return ready !== null;
   });
-  const {timings, bundles, meshes} = await page.evaluate(() => {
-    const {click, firstDraw, ready} = window.__laminaBenchmark;
+  const {timings, bundles, meshes, catalogue, total, startup} = await page.evaluate(() => {
+    const {click, firstWebglDraw, firstDraw, allChunksLoaded, ready} = window.__laminaBenchmark;
+    const navigation = performance.getEntriesByType('navigation')[0];
     const resources = performance.getEntriesByType('resource');
-    const observed = (pattern) => {
-      const entries = resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
-      return {
-        requests: entries.length,
-        bytes: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
-      };
-    };
+    const transfer = (entries) => entries.reduce((sum, entry) => sum + entry.transferSize, 0);
+    const observed = (pattern) =>
+      resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
+    const meshEntries = observed(/^\/models\/.*\.bin(?:\.gz)?$/);
+    const bundleEntries = observed(/^\/assets\/.*\.(?:js|css)$/);
     return {
       timings: {
-        pageLoadMs: performance.getEntriesByType('navigation')[0].loadEventEnd,
+        pageLoadMs: navigation.loadEventEnd,
         firstRenderMs: performance.getEntriesByName('first-contentful-paint')[0].startTime,
+        firstWebglDrawMs: firstWebglDraw - click,
         firstRegionDrawMs: firstDraw - click,
+        firstMeshRequestMs: Math.min(...meshEntries.map((entry) => entry.startTime)) - click,
+        lastMeshResponseMs: Math.max(...meshEntries.map((entry) => entry.responseEnd)) - click,
+        allChunksLoadedMs: allChunksLoaded - click,
         regionLoadMs: ready - click,
       },
-      bundles: observed(/^\/assets\//),
-      meshes: observed(/^\/models\/.*\.bin(?:\.gz)?$/),
+      bundles: {
+        requests: bundleEntries.length,
+        bytes: transfer(bundleEntries),
+        startupBytes: transfer(bundleEntries.filter((entry) => entry.startTime < click)),
+      },
+      meshes: {
+        requests: meshEntries.length,
+        gzipRequests: meshEntries.filter((entry) => entry.name.endsWith('.gz')).length,
+        bytes: transfer(meshEntries),
+        bodyBytes: meshEntries.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+      },
+      catalogue: transfer(observed(/^\/models\/atlas\.json$/)),
+      total: navigation.transferSize + transfer(resources),
+      startup:
+        navigation.transferSize + transfer(resources.filter((entry) => entry.startTime < click)),
     };
   });
   for (const [name, ms] of Object.entries(timings))
@@ -127,7 +166,14 @@ async function measure(page, base) {
   return {
     ...Object.fromEntries(Object.entries(timings).map(([name, ms]) => [name, round(ms)])),
     bundleTransferBytes: bundles.bytes,
+    startupBundleTransferBytes: bundles.startupBytes,
     meshTransferBytes: meshes.bytes,
+    meshBodyBytes: meshes.bodyBytes,
+    catalogueTransferBytes: catalogue,
+    totalTransferBytes: total,
+    startupTransferBytes: startup,
+    meshRequests: meshes.requests,
+    gzipMeshRequests: meshes.gzipRequests,
   };
 }
 
