@@ -15,6 +15,7 @@ import * as anatomy from '../app/anatomy.ts';
 import * as sceneState from '../app/scene-state.ts';
 import * as views from '../app/camera-views.ts';
 import * as scope from '../app/scene-scope.ts';
+import * as lighting from '../app/studio-lighting.ts';
 
 class Element extends EventTarget {
   dataset = {};
@@ -168,6 +169,7 @@ function harness(t, fetcher) {
     }
   }
   class Renderer {
+    capabilities = {isWebGL2: true};
     domElement = new Element();
     disposed = 0;
     lost = 0;
@@ -224,17 +226,6 @@ function harness(t, fetcher) {
       this.disconnected = true;
     }
   }
-  class PMREM {
-    fromScene() {
-      const env = new Three.WebGLRenderTarget(1, 1);
-      owners.at(-1).env = env;
-      return env;
-    }
-    dispose() {}
-  }
-  class Room {
-    dispose() {}
-  }
   for (const [name, value] of Object.entries({
     document,
     devicePixelRatio: 1,
@@ -263,12 +254,12 @@ function harness(t, fetcher) {
     modules = {
       react: hook.react,
       'react/jsx-runtime': hook.jsx,
-      three: {...Three, BufferGeometry, WebGLRenderer: Renderer, PMREMGenerator: PMREM},
+      three: {...Three, BufferGeometry, WebGLRenderer: Renderer},
       'three/examples/jsm/controls/OrbitControls.js': {OrbitControls: Controls},
-      'three/examples/jsm/environments/RoomEnvironment.js': {RoomEnvironment: Room},
       './model-geometry': geometry,
       './scene-frame': frame,
       './model-download': download,
+      './studio-lighting': lighting,
       './explosion-layout': layout,
       './pointer-tap': pointer,
       './elbow-labels': labels,
@@ -402,7 +393,10 @@ test('successful merging releases source buffers and cleanup detaches every geom
     for (const attr of Object.values(g.attributes)) assert.notEqual(attr.array.buffer, buffer);
   }
   const disposed = new Map();
-  for (const resource of new Set([...geometries, ...materials, ...textures, renderer.env]))
+  const environment = scene.environment;
+  assert.equal(environment.mapping, Three.CubeUVReflectionMapping);
+  assert.equal(environment.type, Three.HalfFloatType);
+  for (const resource of new Set([...geometries, ...materials, ...textures, environment]))
     resource.addEventListener('dispose', () =>
       disposed.set(resource, (disposed.get(resource) ?? 0) + 1),
     );
@@ -416,6 +410,7 @@ test('successful merging releases source buffers and cleanup detaches every geom
   assert.ok(h.observers.every((observer) => observer.disconnected));
   assert.equal(scene.children.length, 0);
   assert.equal(scene.environment, null);
+  assert.equal(disposed.get(environment), 1);
   assert.ok(h.requests.every((request) => request.signal.aborted));
   for (const g of geometries) {
     assert.equal(g.index, null);

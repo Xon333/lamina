@@ -117,6 +117,7 @@ test('Cloudflare cache rules cover only the HTML entry points and fingerprinted 
     '/\n  Cache-Control: no-cache, no-store, must-revalidate',
     '/index.html\n  Cache-Control: no-cache, no-store, must-revalidate',
     '/assets/*\n  Cache-Control: public, max-age=31536000, immutable',
+    '/models/region-*\n  Cache-Control: public, max-age=31536000, immutable',
   ]);
 });
 test('Wrangler builds serve the guarded dist directory with static previews', async () => {
