@@ -1,6 +1,9 @@
 import {readFileSync} from 'node:fs';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, test} from 'vitest';
 import {SYSTEMS} from '../app/anatomy.ts';
+import {StructureStudyCard} from '../app/structure-study.tsx';
 import {
   readStudySet,
   setStudyBookmark,
@@ -90,29 +93,58 @@ const systemFallbacks = {
   connective: '4-3-connective-tissue-supports-and-protects',
 };
 
-test.each(SYSTEMS)('uses the $id fallback for an uncurated structure', ({id}) => {
+test('uncurated structures fall back by the concept’s first mesh system or for the selected mesh', () => {
   const name = 'Uncurated structure';
-  const part = {id: 'FJ1', name, system: id};
   const other = {id: 'FJ2', name, system: 'cardiac'};
-  const concept = {id: 'FMA1', name, elements: [part.id, other.id]};
-  const fixture = {parts: [other, part], concepts: [concept]};
-  expect(studyContext(fixture, concept).openstaxHref).toBe(openstaxPages + systemFallbacks[id]);
-  expect(studyContext(fixture, concept, other).openstaxHref).toBe(
+  const concept = {id: 'FMA1', name, elements: ['FJ1', other.id]};
+  for (const {id} of SYSTEMS) {
+    const part = {id: 'FJ1', name, system: id};
+    const fixture = {parts: [other, part], concepts: [concept]};
+    expect(studyContext(fixture, concept).openstaxHref, id).toBe(
+      openstaxPages + systemFallbacks[id],
+    );
+  }
+  const mixed = {parts: [other, {id: 'FJ1', name, system: 'skeletal'}], concepts: [concept]};
+  expect(studyContext(mixed, concept, other).openstaxHref).toBe(
     openstaxPages + systemFallbacks.cardiac,
   );
 });
 
-test('brachialis keeps its teaching note and links to the OpenStax upper limb muscles', () => {
-  const part = atlas.parts.find((item) => item.name === 'Left brachialis');
-  const concept = atlas.concepts.find((item) => item.id === part.conceptId);
-  const study = studyContext(atlas, concept, part);
-  expect(study.source).toEqual({
-    label: 'TeachMeAnatomy',
-    href: 'https://teachmeanatomy.info/upper-limb/muscles/upper-arm/',
-  });
-  expect(study.openstaxHref).toBe(
-    openstaxPages + '11-5-muscles-of-the-pectoral-girdle-and-upper-limbs',
-  );
+test('study cards render the matching chapter and keep their separate teaching and model links', () => {
+  const noop = () => {};
+  for (const [meshId, chapter] of [
+    ['FJ1486M', '11-5-muscles-of-the-pectoral-girdle-and-upper-limbs'],
+    ['FJ2260', '20-5-circulatory-pathways'],
+    ['FJ3179', '8-4-bones-of-the-lower-limb'],
+    ['FJ3183', '8-2-bones-of-the-upper-limb'],
+  ]) {
+    const part = atlas.parts.find((item) => item.id === meshId);
+    const target = atlas.concepts.find((item) => item.id === part.conceptId);
+    const html = renderToStaticMarkup(
+      createElement(StructureStudyCard, {
+        atlas,
+        target,
+        meshId,
+        selectedParts: [part],
+        isolate: false,
+        onIsolate: noop,
+        onClear: noop,
+        onPart: noop,
+        onChoose: noop,
+      }),
+    );
+    const links = Array.from(
+      html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]*)/g),
+      ([, href, label]) => [label.trim(), href],
+    );
+    expect(links, part.name).toEqual([
+      ['BodyParts3D', 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html'],
+      ['OpenStax', openstaxPages + chapter],
+      ...(meshId === 'FJ1486M'
+        ? [['TeachMeAnatomy', 'https://teachmeanatomy.info/upper-limb/muscles/upper-arm/']]
+        : []),
+    ]);
+  }
 });
 
 test('bookmarks retain public identifiers and deduplicate the same mesh across concepts', () => {

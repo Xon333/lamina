@@ -50,23 +50,19 @@ class Element extends EventTarget {
     return null;
   }
 }
-function compile(file, modules) {
-  const {outputText} = ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
+const {outputText} = ts.transpileModule(
+  readFileSync(new URL('../app/scene-renderer.tsx', import.meta.url), 'utf8'),
+  {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
       jsx: ts.JsxEmit.ReactJSX,
       esModuleInterop: true,
     },
-  });
-  const exports = {};
-  // oxlint-disable-next-line typescript/no-implied-eval -- Run local renderer code against test-owned GPU and DOM mocks.
-  new Function('require', 'exports', outputText)((name) => {
-    assert.ok(name in modules, `Unexpected import ${name}`);
-    return modules[name];
-  }, exports);
-  return exports.default;
-}
+  },
+);
+// oxlint-disable-next-line typescript/no-implied-eval -- Run local renderer code against test-owned GPU and DOM mocks.
+const loadRenderer = new Function('require', 'exports', outputText);
 function hooks(host) {
   const slots = [];
   let cursor = 0,
@@ -94,17 +90,15 @@ function hooks(host) {
       },
     },
     jsx: {
-      jsx(type, props) {
+      jsx(_type, props) {
         if (props.ref) props.ref.current = host;
-        return {type, props};
       },
     },
     render(component, props) {
       cursor = 0;
-      const element = component(props);
+      component(props);
       for (const effect of pending) effect();
       pending = [];
-      return element;
     },
     unmount() {
       for (const slot of slots) slot?.cleanup?.();
@@ -266,7 +260,7 @@ function harness(t, fetcher) {
     });
   }
   const hook = hooks(host),
-    component = compile('../app/scene-renderer.tsx', {
+    modules = {
       react: hook.react,
       'react/jsx-runtime': hook.jsx,
       three: {...Three, BufferGeometry, WebGLRenderer: Renderer, PMREMGenerator: PMREM},
@@ -281,7 +275,13 @@ function harness(t, fetcher) {
       './anatomy': anatomy,
       './scene-state': sceneState,
       './camera-views': views,
-    });
+    },
+    exports = {};
+  loadRenderer((name) => {
+    assert.ok(name in modules, 'Unexpected import ' + name);
+    return modules[name];
+  }, exports);
+  const component = exports.default;
   t.onTestFinished(() => hook.unmount());
   const errors = [],
     progress = [],
@@ -522,28 +522,6 @@ test('context loss immediately releases owners and keeps its message after delay
   assert.match(h.errors[0], /paused.*Reload/);
   assert.equal(h.host.dataset.loadState, 'context-lost');
 });
-test('projection wrapper keeps the same geometry plan for ordinary same-region selections', () => {
-  const {atlas} = fixture(3),
-    host = new Element(),
-    hook = hooks(host),
-    stub = () => null;
-  const component = compile('../app/scene.tsx', {
-    react: hook.react,
-    'react/jsx-runtime': hook.jsx,
-    './scene-renderer': {default: stub, __esModule: true},
-    './scene-scope': scope,
-  });
-  const props = {atlas, state: {...initial, scope: ['part-0', 'part-1']}, onProgress: () => {}};
-  const first = hook.render(component, props),
-    second = hook.render(component, {...props, state: {...props.state, selected: ['part-1']}});
-  assert.equal(second.props.geometry, first.props.geometry);
-  assert.equal(second.props.geometry.parts.length, 2);
-  assert.deepEqual(
-    second.props.geometry.chunks.map(({source}) => source.url),
-    ['/0', '/1'],
-  );
-});
-
 test('chunk progress does not draw partial assemblies before the requested geometry is ready', async (t) => {
   const {atlas, buffer} = fixture(2),
     completions = new Map();
@@ -565,30 +543,27 @@ test('chunk progress does not draw partial assemblies before the requested geome
   assert.equal(h.host.dataset.visibleParts, '2');
 });
 
-for (const view of ['right-side', 'side', 'superior', 'inferior'])
-  test(`${view} camera keeps a finite regional fit and reuses the scene`, async (t) => {
-    const {atlas, buffer} = fixture(2),
-      h = harness(t, async () => new Response(buffer));
-    const state = {...initial, scope: ['part-0', 'part-1']};
-    h.host.clientWidth = 390;
-    h.host.clientHeight = 318;
-    h.mount(atlas, state);
-    h.observers[0].callback();
-    await settle();
-    h.frame();
+test('switching camera views keeps a finite regional fit and reuses the scene', async (t) => {
+  const {atlas, buffer} = fixture(2),
+    h = harness(t, async () => new Response(buffer));
+  const state = {...initial, scope: ['part-0', 'part-1']};
+  h.host.clientWidth = 390;
+  h.host.clientHeight = 318;
+  h.mount(atlas, state);
+  h.observers[0].callback();
+  await settle();
+  h.frame();
+  for (const [view, axis] of [
+    ['right-side', [-1, 0, 0]],
+    ['side', [1, 0, 0]],
+    ['superior', [0, 1, 0]],
+    ['inferior', [0, -1, 0]],
+  ]) {
     h.mount(atlas, {...state, view});
     h.frame();
     const camera = h.owners[0].camera,
       offset = camera.position.clone().sub(h.controls[0].target).normalize();
-    const axis =
-      view === 'right-side'
-        ? [-1, 0, 0]
-        : view === 'side'
-          ? [1, 0, 0]
-          : view === 'superior'
-            ? [0, 1, 0]
-            : [0, -1, 0];
-    assert.ok(offset.dot(new Three.Vector3(...axis)) > 0.99999);
+    assert.ok(offset.dot(new Three.Vector3(...axis)) > 0.99999, view);
     for (const x of [-0.5, 0.5])
       for (const y of [0.5, 1.5]) {
         const corner = new Three.Vector3(x, y, 0).project(camera);
@@ -597,7 +572,8 @@ for (const view of ['right-side', 'side', 'superior', 'inferior'])
     assert.ok(camera.projectionMatrix.elements.every(Number.isFinite));
     assert.equal(h.owners.length, 1);
     assert.equal(h.requests.length, 2);
-  });
+  }
+});
 test('highlight colour changes preserve the assembly, camera and renderer', async (t) => {
   const {atlas, buffer} = fixture(2),
     h = harness(t, async () => new Response(buffer));

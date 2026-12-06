@@ -61,19 +61,6 @@ test('region includes context and an explicit out-of-layer selection; keys ignor
   );
   assert.deepEqual(requestedGeometry({...base, context: ['c']}), ['c']);
 });
-test('projection preserves geometry descriptors, catalogue ordering, and exact source chunks', () => {
-  const before = JSON.stringify(atlas),
-    out = projectGeometry(atlas, ['c', 'a']);
-  assert.deepEqual(
-    out.parts.map((p) => p.id),
-    ['a', 'c'],
-  );
-  assert.equal(out.chunks[0].source, atlas.chunks[2]);
-  assert.deepEqual(out.chunks[0].partIndices, [0, 1]);
-  assert.equal(out.parts[0], atlas.parts[0]);
-  assert.equal(out.parts[1], atlas.parts[2]);
-  assert.equal(JSON.stringify(atlas), before);
-});
 test('ordinary selection and isolation within a region keep the same geometry key', () => {
   const scope = ['a', 'c'];
   assert.deepEqual(
@@ -85,14 +72,24 @@ test('empty and unknown scopes never fall back to the entire atlas', () => {
   assert.equal(projectGeometry(atlas, []).parts.length, 0);
   assert.equal(projectGeometry(atlas, ['unknown']).chunks.length, 0);
 });
-test('every real catalogue part retains exact coordinates/offsets and chunk identity', () => {
+test('regional projections retain every original part, descriptor and catalogue order', () => {
   const real = JSON.parse(readFileSync(new URL('../public/models/atlas.json', import.meta.url)));
-  for (const original of real.parts) {
-    const out = projectGeometry(real, [original.id]);
-    assert.equal(out.parts.length, 1);
-    assert.equal(out.parts[0], original);
-    assert.equal(out.chunks[0].source, real.chunks[original.chunk]);
-    assert.deepEqual(out.chunks[0].partIndices, [0]);
+  const before = JSON.stringify(real);
+  for (const parity of [0, 1]) {
+    const originals = real.parts.filter((_, i) => i % 2 === parity);
+    const requested = originals.map((part) => part.id).reverse();
+    const out = projectGeometry(real, requested);
+    assert.equal(out.parts.length, originals.length);
+    for (const [index, original] of originals.entries()) assert.equal(out.parts[index], original);
+    const expected = real.chunks.flatMap((source, chunk) => {
+      const indices = originals.flatMap((part, i) => (part.chunk === chunk ? [i] : []));
+      return indices.length ? [{source, indices}] : [];
+    });
+    assert.equal(out.chunks.length, expected.length);
+    for (const [i, {source, indices}] of expected.entries()) {
+      assert.equal(out.chunks[i].source, source);
+      assert.deepEqual(out.chunks[i].partIndices, indices);
+    }
   }
   assert.equal(
     projectGeometry(
@@ -101,6 +98,7 @@ test('every real catalogue part retains exact coordinates/offsets and chunk iden
     ).parts,
     real.parts,
   );
+  assert.equal(JSON.stringify(real), before);
 });
 
 test('visibility and highlighting agree across Explorer, region, isolate, and neutral context', () => {
