@@ -49,16 +49,18 @@ Lamina builds to a static Vite bundle in `dist/` (~92 MiB total, ~32 MiB compres
 <details>
 <summary>Validation & checks</summary>
 
-Run `npm run verify` before committing. It runs strict TypeScript, Oxlint, Oxfmt, Vitest, and offline catalogue checks.
+Run `npm run verify` before committing. It runs docs, TypeScript, lint, formatting, Vitest, and synthetic course contract checks.
 
 ```sh
-npm run verify
-npm run build
-npm run test:browser
+t3-check -- mise exec node@24 -- npm run verify
+t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run verify:e2e
+t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run --silent bench:baseline
 ```
 
+- These commands use OMV's installed Chromium and software WebGL. Run `t3-check -- npm ci` once per fresh worktree. The E2E command also needs Python 3 for the exporter tests.
+- `verify:e2e` builds `dist/`, compares its public assets byte-for-byte, and runs `test:browser` against a loopback server with course access disabled. The browser test prints its report directory under `$TMPDIR`.
+- `test:browser` can also target a configured private runtime. Use `CHROMIUM_EXECUTABLE` to select Chromium and `PLAYWRIGHT_MODULE` to override the bundled Playwright client. See [the benchmark method and baseline](docs/BENCHMARKS.md).
 - `npm run format` applies Oxfmt formatting.
-- `npm run test:browser` runs the [Playwright region-first check](scripts/validate-region-first-browser.mjs) using an external Chromium (`PLAYWRIGHT_MODULE`, `CHROMIUM_EXECUTABLE`).
 
 </details>
 

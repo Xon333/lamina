@@ -1,8 +1,7 @@
 // Representative region-first checks on the caller's actual Playwright page.
-// No browser dependency, benchmark, repeated memory cycle, or device-memory claim.
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
-import {mkdir, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseAtlasLink, resolveAtlasLink, serializeAtlasLink} from '../app/course-navigation.ts';
@@ -999,56 +998,41 @@ export async function checkRegionFirst({
 }
 
 async function main() {
-  const moduleName = process.env.PLAYWRIGHT_MODULE || 'playwright';
-  const {chromium} = await import(
-    path.isAbsolute(moduleName) ? pathToFileURL(moduleName).href : moduleName
-  );
-  const output = path.resolve(
-    process.env.ATLAS_TEST_OUTPUT || path.join(root, '.private-course/region-first-browser'),
-  );
+  const {launchAtlasBrowser, startAtlasServer} = await import('./headless-atlas.mjs');
+  const publicOnly = process.argv.includes('--public');
+  const output = publicOnly
+    ? await mkdtemp(path.join(tmpdir(), 'lamina-e2e-'))
+    : path.resolve(
+        process.env.ATLAS_TEST_OUTPUT || path.join(root, '.private-course/region-first-browser'),
+      );
+  console.log(`Region-first browser report directory: ${output}`);
   let server,
     browser,
-    base = process.env.ATLAS_TEST_URL;
+    base = publicOnly ? undefined : process.env.ATLAS_TEST_URL;
   try {
     if (!base) {
-      const {createPrivateServer, runtimeConfig} = await import('../server/private-runtime.mjs');
-      ({server} = await createPrivateServer({
-        ...runtimeConfig(),
-        host: '127.0.0.1',
-        port: 0,
-        origin: null,
-      }));
-      server.listen(0, '127.0.0.1');
-      await once(server, 'listening');
-      base = `http://127.0.0.1:${server.address().port}/`;
+      const {runtimeConfig} = await import('../server/private-runtime.mjs');
+      ({server, base} = await startAtlasServer(publicOnly ? {} : runtimeConfig()));
     }
-    browser = await chromium.launch({
-      executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
-      headless: true,
-      chromiumSandbox: true,
-      args:
-        process.env.ATLAS_SOFTWARE_GL === '1'
-          ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
-          : [],
-    });
+    browser = await launchAtlasBrowser();
     const context = await browser.newContext({reducedMotion: 'reduce', serviceWorkers: 'block'});
     const page = await context.newPage();
-    await checkRegionFirst({
+    const report = await checkRegionFirst({
       page,
       base,
       output,
-      sourceHead: process.env.ATLAS_TEST_SOURCE_HEAD === '1',
-      requireCourse: process.env.ATLAS_TEST_REQUIRE_COURSE === '1',
+      sourceHead: !publicOnly && process.env.ATLAS_TEST_SOURCE_HEAD === '1',
+      requireCourse: !publicOnly && process.env.ATLAS_TEST_REQUIRE_COURSE === '1',
     });
     console.log(
-      `Region-first browser checks passed. Local report: ${path.join(output, 'report.json')}`,
+      `Region-first browser checks passed (${report.checks.length} checks). Local report: ${path.join(output, 'report.json')}`,
     );
   } finally {
-    await browser?.close();
-    if (server?.listening)
-      await new Promise((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
-      );
+    try {
+      await browser?.close();
+    } finally {
+      await server?.[Symbol.asyncDispose]();
+    }
   }
 }
 
