@@ -19,6 +19,7 @@ const CLIENT_SOURCE = new Set([
 // These are the application's existing, redistributable assets. Review provenance before expanding.
 // The still plate is a shaded rendering of the public BodyParts3D thoracic skeleton.
 const REVIEWED_PUBLIC_FILES = new Set([
+  '_headers',
   'ATTRIBUTION.md',
   'favicon.ico',
   'favicon.svg',

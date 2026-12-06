@@ -440,7 +440,7 @@ export async function createPrivateServer(options = {}) {
         errorResponse(res, 404, 'NOT_FOUND', req.method === 'HEAD');
         return;
       }
-      if (pathname.split('/').some((piece) => piece.startsWith('.'))) {
+      if (pathname === '/_headers' || pathname.split('/').some((piece) => piece.startsWith('.'))) {
         errorResponse(res, 404, 'NOT_FOUND', req.method === 'HEAD');
         return;
       }
