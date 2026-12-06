@@ -25,14 +25,12 @@ async function fixture(t, {enabled = true, mutate} = {}) {
   if (mutate) mutate(data);
   for (const directory of [
     path.join(distRoot, 'models'),
-    path.join(distRoot, 'assets'),
     path.dirname(courseFile),
     path.join(sourceRoot, 'Notes', 'Example'),
   ])
     await mkdir(directory, {recursive: true});
   await writeFile(path.join(distRoot, 'models', 'atlas.json'), data.rawCatalog);
   await writeFile(path.join(distRoot, 'index.html'), INDEX_HTML);
-  await writeFile(path.join(distRoot, 'assets', 'app-test.js'), 'console.log("synthetic")');
   await writeFile(courseFile, JSON.stringify(data.course));
   await mkdir(path.dirname(path.join(sourceRoot, data.binding.courseSource.path)), {
     recursive: true,
@@ -72,12 +70,10 @@ async function fixture(t, {enabled = true, mutate} = {}) {
   return {
     ...data,
     temporary,
-    repoRoot,
     sourceRoot,
     courseFile,
     distRoot,
     errors,
-    server,
     url: `http://127.0.0.1:${server.address().port}`,
   };
 }

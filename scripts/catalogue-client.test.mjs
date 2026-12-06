@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {afterEach, test, vi} from 'vitest';
 import {fetchCatalogue} from '../app/catalogue-client.ts';
 import {fetchPrivateCourse, verifyCourseRuntime} from '../app/course-client.ts';
@@ -64,6 +65,8 @@ test('LAN HTTP still validates the response envelope and exact mesh membership',
 });
 
 test('a static page without the course marker makes no course request', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<meta\b[^>]*\bname=["']lamina-private-course["']/i);
   const {catalogue} = runtimeFixture();
   const fetcher = vi.fn();
   vi.stubGlobal('document', {querySelector: () => null});

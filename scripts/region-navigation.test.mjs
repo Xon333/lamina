@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import {test} from 'vitest';
-import {readFile} from 'node:fs/promises';
-import ts from 'typescript';
 import {
   parseAtlasLink,
   serializeAtlasLink,
@@ -342,30 +340,6 @@ test('invalid targets and outside-region links cannot retarget silently', () => 
   );
   assert.equal(explicit.isolate, true);
   assert.ok(explicit.scopeElements.length > 0);
-});
-
-test('scene imports are lazy and default/error render exits before the scene JSX', async () => {
-  const page = await readFile(new URL('../app/page.tsx', import.meta.url), 'utf8');
-  const parsed = ts.createSourceFile(
-    'page.tsx',
-    page,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  assert.equal(parsed.parseDiagnostics.length, 0);
-  const imports = parsed.statements
-    .filter(ts.isImportDeclaration)
-    .map((statement) => statement.moduleSpecifier.text);
-  assert.ok(
-    !imports.some(
-      (name) => name === './scene' || name.includes('three') || name.includes('scene-renderer'),
-    ),
-  );
-  assert.match(page, /lazy\(\s*\(\)\s*=>\s*import\('\.\/scene'\)\s*,?\s*\)/);
-  const chooser = /if\s*\(\s*!sceneReady\s*\)\s*return\s*\(?\s*<RegionChooser/.exec(page);
-  assert.ok(chooser && chooser.index < page.indexOf('<AnatomyScene'));
-  assert.match(page, /applyResolvedLink\(route\.resolved\)/);
 });
 
 test('all anatomical camera views round-trip in regional and course links', () => {

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {parseConfigFileTextToJson} from 'typescript';
 import {
   checkPublicInputs,
   checkBundleOutput,
   privateJson,
-  approvedBuildFile,
   approvedPublicFile,
 } from './private-build-guard.mjs';
 import {createCourseFixture} from './course-fixture.mjs';
@@ -49,6 +49,7 @@ test('private staging and synthetic server tests remain outside public build inp
 test('copied or renamed private JSON and lecture assets cannot enter public', async (t) => {
   const root = await fixture(t);
   for (const [name, contents] of [
+    ['.assetsignore', '_worker.js\n'],
     ['course.json', JSON.stringify(createCourseFixture().course)],
     ['renamed.json', '{}'],
     ['source.pdf', '%PDF'],
@@ -67,7 +68,7 @@ test('copied or renamed private JSON and lecture assets cannot enter public', as
 });
 test('private client imports/assets and symlinked assets are rejected', async (t) => {
   const root = await fixture(t);
-  for (const name of ['lecture.png', 'renamed.json', 'course.json']) {
+  for (const name of ['lecture.png', 'renamed.json', 'course.json', '.assetsignore']) {
     const target = path.join(root, 'app', name);
     await writeFile(target, 'synthetic');
     await assert.rejects(checkPublicInputs(root), /privacy guard/);
@@ -95,13 +96,18 @@ test('private VITE values fail while runtime ATLAS values are never read by buil
     else process.env.ATLAS_COURSE_FILE = previous;
   }
 });
-test('finished build scan allows current bundles and rejects unexpected private output', async (t) => {
-  const root = await fixture(t);
-  const dist = path.join(root, 'dist');
+test('finished build scan permits a root assets ignore file and rejects unreviewed output', async (t) => {
+  const dist = await mkdtemp(path.join(os.tmpdir(), 'atlas-dist-test-'));
+  t.onTestFinished(() => rm(dist, {recursive: true, force: true}));
   await mkdir(path.join(dist, 'assets'), {recursive: true});
   await writeFile(path.join(dist, 'index.html'), '<html>synthetic</html>');
   await writeFile(path.join(dist, 'assets', 'index-hash.js'), 'console.log("synthetic")');
+  await writeFile(path.join(dist, '.assetsignore'), '_worker.js\n');
   await checkBundleOutput(dist);
+  const nested = path.join(dist, 'assets', '.assetsignore');
+  await writeFile(nested, '_worker.js\n');
+  await assert.rejects(checkBundleOutput(dist), /dist\/assets\/\.assetsignore:/);
+  await rm(nested);
   await writeFile(path.join(dist, 'assets', 'lecture-image.png'), 'private image');
   await assert.rejects(checkBundleOutput(dist), /privacy guard/);
 });
@@ -113,24 +119,15 @@ test('Cloudflare cache rules cover only the HTML entry points and fingerprinted 
     '/assets/*\n  Cache-Control: public, max-age=31536000, immutable',
   ]);
 });
-test('Cloudflare static assets ignore manifest is allowed only at the build output root', async (t) => {
-  const root = await fixture(t);
-  const dist = path.join(root, 'dist');
-  await mkdir(dist);
-  await writeFile(path.join(dist, '.assetsignore'), '_worker.js\n');
-
-  assert.equal(approvedBuildFile('.assetsignore'), true);
-  assert.equal(approvedBuildFile('assets/.assetsignore'), false);
-  await checkBundleOutput(dist);
-
-  assert.equal(approvedPublicFile('.assetsignore'), false);
-  for (const dir of ['public', 'app']) {
-    const relative = `${dir}/.assetsignore`;
-    const target = path.join(root, relative);
-    await writeFile(target, '_worker.js\n');
-    await assert.rejects(checkPublicInputs(root), {
-      message: /^Public build privacy guard: (public|app)\/\.assetsignore:/,
-    });
-    await rm(target);
-  }
+test('Wrangler builds serve the guarded dist directory with static previews', async () => {
+  const file = 'wrangler.jsonc';
+  const source = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+  const {config, error} = parseConfigFileTextToJson(file, source);
+  assert.equal(error, undefined);
+  assert.equal(config.assets.directory, './dist');
+  assert.equal(config.main, undefined);
+  assert.equal(config.assets.run_worker_first, undefined);
+  assert.ok(
+    config.previews && typeof config.previews === 'object' && !Array.isArray(config.previews),
+  );
 });
