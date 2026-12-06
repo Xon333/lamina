@@ -1,6 +1,6 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm, symlink} from 'node:fs/promises';
+import {mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -104,6 +104,14 @@ test('finished build scan allows current bundles and rejects unexpected private 
   await checkBundleOutput(dist);
   await writeFile(path.join(dist, 'assets', 'lecture-image.png'), 'private image');
   await assert.rejects(checkBundleOutput(dist), /privacy guard/);
+});
+test('Cloudflare cache rules cover only the HTML entry points and fingerprinted assets', async () => {
+  const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.deepEqual(headers.trimEnd().split('\n\n'), [
+    '/\n  Cache-Control: no-cache, no-store, must-revalidate',
+    '/index.html\n  Cache-Control: no-cache, no-store, must-revalidate',
+    '/assets/*\n  Cache-Control: public, max-age=31536000, immutable',
+  ]);
 });
 test('Cloudflare static assets ignore manifest is allowed only at the build output root', async (t) => {
   const root = await fixture(t);

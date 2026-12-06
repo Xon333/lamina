@@ -151,6 +151,7 @@ test('runtime settings default to loopback and reject unsafe/path or URL configu
 
 test('unconfigured runtime keeps explorer and reloads working; private endpoints stay absent', async (t) => {
   const f = await fixture(t, {enabled: false});
+  await writeFile(path.join(f.distRoot, '_headers'), '/\n  Cache-Control: no-store\n');
   const response = await fetch(`${f.url}/api/course`);
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), {error: {code: 'COURSE_NOT_CONFIGURED'}});
@@ -162,6 +163,7 @@ test('unconfigured runtime keeps explorer and reloads working; private endpoints
   assert.equal((await fetch(`${f.url}/models/missing.bin`)).status, 404);
   assert.equal((await fetch(`${f.url}/api/unknown`)).status, 404);
   assert.equal((await fetch(`${f.url}/.env`)).status, 404);
+  assert.equal((await fetch(`${f.url}/_headers`)).status, 404);
 });
 
 test('registered Markdown captures retain Markdown MIME and source privacy', async (t) => {
