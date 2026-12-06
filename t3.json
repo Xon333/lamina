@@ -8,6 +8,20 @@
       "command": "t3-check -- mise exec node@24 -- npm run verify",
       "icon": "test",
       "runOnWorktreeCreate": false
+    },
+    {
+      "id": "verify-e2e",
+      "name": "Verify Atlas E2E",
+      "command": "t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run verify:e2e",
+      "icon": "test",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "bench-baseline",
+      "name": "Benchmark Atlas",
+      "command": "t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run --silent bench:baseline",
+      "icon": "test",
+      "runOnWorktreeCreate": false
     }
   ]
 }
