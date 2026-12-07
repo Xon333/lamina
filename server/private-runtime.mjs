@@ -328,9 +328,11 @@ async function sendFile(req, res, file, {isPrivate = false, coursePage = false} 
       `inline; filename*=UTF-8''${encodeURIComponent(path.basename(filename)).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
   else if (coursePage) headers['Cache-Control'] = 'private, no-store';
   else
-    headers['Cache-Control'] = filename.startsWith('assets/')
-      ? 'public, max-age=31536000, immutable'
-      : 'no-cache';
+    // The public build allowlist admits only fingerprinted files under models/region-.
+    headers['Cache-Control'] =
+      filename.startsWith('assets/') || filename.startsWith('models/region-')
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache';
   res.writeHead(range ? 206 : 200, headers);
   if (body) {
     res.end(

@@ -1,11 +1,11 @@
 import {useEffect, useMemo, useRef} from 'react';
 import * as T from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergePickerGeometries} from './model-geometry';
 import {GpuFrameGate, VisibleFrameClock, updateVisibleControls} from './scene-frame';
 import {createExplosionLayout} from './explosion-layout';
 import {decodeModelResponse, loadModelChunks} from './model-download';
+import {setStudioEnvironment, STUDIO_ROUGHNESS} from './studio-lighting';
 import {createElbowLabels} from './elbow-labels';
 import {PointerTap} from './pointer-tap';
 import {CAMERA_VIEWS, type View} from './camera-views';
@@ -123,12 +123,7 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
     controls.maxDistance = 40;
     controls.minPolarAngle = 0.00001;
     controls.maxPolarAngle = Math.PI - 0.00001;
-    const pmrem = new T.PMREMGenerator(renderer),
-      room = new RoomEnvironment(),
-      env = pmrem.fromScene(room, 0.04);
-    scene.environment = env.texture;
-    room.dispose();
-    pmrem.dispose();
+    const disposeEnvironment = setStudioEnvironment(renderer, scene);
     scene.add(new T.HemisphereLight(0xfff6e8, 0xbbb2a5, 0.48));
     const key = new T.DirectionalLight(0xfff6e9, 2.45);
     key.position.set(-3, 4, 3);
@@ -226,7 +221,7 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       const m = new T.MeshStandardMaterial({
         color: SYSTEMS.find((s) => s.id === system)?.color ?? '#aebbb8',
         metalness: 0,
-        roughness: 0.88,
+        roughness: STUDIO_ROUGHNESS,
         envMapIntensity: 0.27,
         side: T.DoubleSide,
       });
@@ -809,7 +804,7 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       }
       scene.environment = null;
       scene.clear();
-      env.dispose();
+      disposeEnvironment();
       partTexture.dispose();
       selectionTexture.dispose();
       partTexture.source.data = null;
