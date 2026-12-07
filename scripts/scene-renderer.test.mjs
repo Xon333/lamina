@@ -2,9 +2,10 @@
 // The integration owner verifies real WebGL deletion and visual contrast in preview.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {test} from 'vitest';
+import {test, vi} from 'vitest';
 import ts from 'typescript';
 import * as Three from 'three';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as geometry from '../app/model-geometry.ts';
 import * as frame from '../app/scene-frame.ts';
 import * as download from '../app/model-download.ts';
@@ -15,6 +16,7 @@ import * as anatomy from '../app/anatomy.ts';
 import * as sceneState from '../app/scene-state.ts';
 import * as views from '../app/camera-views.ts';
 import * as scope from '../app/scene-scope.ts';
+import * as lighting from '../app/studio-lighting.ts';
 
 class Element extends EventTarget {
   dataset = {};
@@ -147,7 +149,7 @@ const initial = {
   reset: 0,
 };
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-function harness(t, fetcher) {
+function harness(t, fetcher, isWebGL2 = true) {
   const host = new Element(),
     document = new Element();
   document.hidden = false;
@@ -168,6 +170,7 @@ function harness(t, fetcher) {
     }
   }
   class Renderer {
+    capabilities = {isWebGL2};
     domElement = new Element();
     disposed = 0;
     lost = 0;
@@ -182,6 +185,7 @@ function harness(t, fetcher) {
     setPixelRatio() {}
     setClearColor() {}
     setSize() {}
+    compile() {}
     render(scene, camera) {
       this.scene = scene;
       this.camera = camera;
@@ -224,17 +228,6 @@ function harness(t, fetcher) {
       this.disconnected = true;
     }
   }
-  class PMREM {
-    fromScene() {
-      const env = new Three.WebGLRenderTarget(1, 1);
-      owners.at(-1).env = env;
-      return env;
-    }
-    dispose() {}
-  }
-  class Room {
-    dispose() {}
-  }
   for (const [name, value] of Object.entries({
     document,
     devicePixelRatio: 1,
@@ -263,12 +256,12 @@ function harness(t, fetcher) {
     modules = {
       react: hook.react,
       'react/jsx-runtime': hook.jsx,
-      three: {...Three, BufferGeometry, WebGLRenderer: Renderer, PMREMGenerator: PMREM},
+      three: {...Three, BufferGeometry, WebGLRenderer: Renderer},
       'three/examples/jsm/controls/OrbitControls.js': {OrbitControls: Controls},
-      'three/examples/jsm/environments/RoomEnvironment.js': {RoomEnvironment: Room},
       './model-geometry': geometry,
       './scene-frame': frame,
       './model-download': download,
+      './studio-lighting': lighting,
       './explosion-layout': layout,
       './pointer-tap': pointer,
       './elbow-labels': labels,
@@ -371,9 +364,18 @@ test('same-region selections reuse renderer, picker buffers and camera; context 
   assert.equal(h.controls[0].enableRotate, true);
   assert.equal(h.controls[0].autoRotate, true);
 });
-test('successful merging releases source buffers and cleanup detaches every geometry and texture owner', async (t) => {
+test.for([true, false])('disposes renderer resources (WebGL2: %s)', async (isWebGL2, t) => {
+  const target = new Three.WebGLRenderTarget(1, 1);
+  const fromScene = vi.spyOn(Three.PMREMGenerator.prototype, 'fromScene').mockReturnValue(target);
+  const disposeGenerator = vi.spyOn(Three.PMREMGenerator.prototype, 'dispose');
+  const disposeRoom = vi.spyOn(RoomEnvironment.prototype, 'dispose');
+  t.onTestFinished(() => {
+    fromScene.mockRestore();
+    disposeGenerator.mockRestore();
+    disposeRoom.mockRestore();
+  });
   const {atlas, buffer} = fixture(2),
-    h = harness(t, () => Promise.resolve({ok: true, arrayBuffer: async () => buffer}));
+    h = harness(t, () => Promise.resolve({ok: true, arrayBuffer: async () => buffer}), isWebGL2);
   h.mount(atlas, {...initial, scope: atlas.parts.map((part) => part.id)});
   await settle();
   h.frame();
@@ -402,7 +404,21 @@ test('successful merging releases source buffers and cleanup detaches every geom
     for (const attr of Object.values(g.attributes)) assert.notEqual(attr.array.buffer, buffer);
   }
   const disposed = new Map();
-  for (const resource of new Set([...geometries, ...materials, ...textures, renderer.env]))
+  const environment = scene.environment;
+  if (isWebGL2) {
+    assert.ok(environment.isDataTexture);
+    assert.equal(environment.mapping, Three.CubeUVReflectionMapping);
+    assert.equal(environment.type, Three.HalfFloatType);
+    assert.equal(fromScene.mock.calls.length, 0);
+  } else {
+    assert.equal(environment, target.texture);
+    assert.equal(fromScene.mock.calls.length, 1);
+    assert.equal(fromScene.mock.calls[0][1], 0.04);
+    assert.equal(disposeGenerator.mock.calls.length, 1);
+    assert.equal(disposeRoom.mock.calls.length, 1);
+  }
+  const environmentOwner = isWebGL2 ? environment : target;
+  for (const resource of new Set([...geometries, ...materials, ...textures, environmentOwner]))
     resource.addEventListener('dispose', () =>
       disposed.set(resource, (disposed.get(resource) ?? 0) + 1),
     );
@@ -416,6 +432,7 @@ test('successful merging releases source buffers and cleanup detaches every geom
   assert.ok(h.observers.every((observer) => observer.disconnected));
   assert.equal(scene.children.length, 0);
   assert.equal(scene.environment, null);
+  assert.equal(disposed.get(environmentOwner), 1);
   assert.ok(h.requests.every((request) => request.signal.aborted));
   for (const g of geometries) {
     assert.equal(g.index, null);

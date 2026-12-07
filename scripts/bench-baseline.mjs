@@ -37,9 +37,15 @@ async function payloadSizes() {
 }
 
 function installRegionProbe(regionId) {
-  const timing = (window.__laminaBenchmark = {click: null, firstDraw: null, ready: null});
+  const timing = (window.__laminaBenchmark = {
+    click: null,
+    firstWebglDraw: null,
+    firstDraw: null,
+    ready: null,
+  });
+  const regionScene = () => document.querySelector(`main[data-region="${regionId}"] .scene`);
   const markReady = () => {
-    const scene = document.querySelector(`main[data-region="${regionId}"] .scene`);
+    const scene = regionScene();
     if (
       timing.ready === null &&
       timing.firstDraw !== null &&
@@ -63,12 +69,22 @@ function installRegionProbe(regionId) {
     attributes: true,
     attributeFilter: ['data-load-state', 'data-visible-parts'],
   });
-  for (const type of [window.WebGLRenderingContext, window.WebGL2RenderingContext].filter(Boolean))
-    for (const [name, countIndex] of [
+  const offscreen = new WeakMap();
+  for (const type of [window.WebGLRenderingContext, window.WebGL2RenderingContext].filter(
+    Boolean,
+  )) {
+    const bind = Object.getOwnPropertyDescriptor(type.prototype, 'bindFramebuffer')?.value;
+    if (!bind) continue;
+    type.prototype.bindFramebuffer = function (target, buffer) {
+      if (target === this.FRAMEBUFFER || target === this.DRAW_FRAMEBUFFER)
+        offscreen.set(this, buffer !== null);
+      return bind.call(this, target, buffer);
+    };
+    for (const [name, countIndex, instanceIndex] of [
       ['drawArrays', 2],
       ['drawElements', 1],
-      ['drawArraysInstanced', 2],
-      ['drawElementsInstanced', 1],
+      ['drawArraysInstanced', 2, 3],
+      ['drawElementsInstanced', 1, 4],
     ]) {
       if (!Object.hasOwn(type.prototype, name)) continue;
       const draw = type.prototype[name];
@@ -78,14 +94,20 @@ function installRegionProbe(regionId) {
           timing.click !== null &&
           timing.firstDraw === null &&
           args[0] === this.TRIANGLES &&
-          args[countIndex] > 0
+          args[countIndex] >= 3 &&
+          (instanceIndex === undefined || args[instanceIndex] > 0)
         ) {
-          timing.firstDraw = performance.now();
-          markReady();
+          const now = performance.now();
+          timing.firstWebglDraw ??= now;
+          if (!offscreen.get(this) && this.canvas === regionScene()?.querySelector('canvas')) {
+            timing.firstDraw = now;
+            markReady();
+          }
         }
         return result;
       };
     }
+  }
 }
 
 async function measure(page, base) {
@@ -101,7 +123,7 @@ async function measure(page, base) {
     return ready !== null;
   });
   const {timings, bundles, meshes} = await page.evaluate(() => {
-    const {click, firstDraw, ready} = window.__laminaBenchmark;
+    const {click, firstWebglDraw, firstDraw, ready} = window.__laminaBenchmark;
     const resources = performance.getEntriesByType('resource');
     const observed = (pattern) => {
       const entries = resources.filter((entry) => pattern.test(new URL(entry.name).pathname));
@@ -114,6 +136,7 @@ async function measure(page, base) {
       timings: {
         pageLoadMs: performance.getEntriesByType('navigation')[0].loadEventEnd,
         firstRenderMs: performance.getEntriesByName('first-contentful-paint')[0].startTime,
+        firstWebglDrawMs: firstWebglDraw - click,
         firstRegionDrawMs: firstDraw - click,
         regionLoadMs: ready - click,
       },
