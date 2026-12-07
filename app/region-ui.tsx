@@ -1,4 +1,4 @@
-import {useState, type ComponentProps, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -76,6 +76,56 @@ function RegionLinks({
         </ChooserLink>
       ))}
     </nav>
+  );
+}
+
+function LimbDetails({
+  label,
+  regions,
+  onNavigate,
+}: {
+  label: string;
+  regions: AtlasRegion[];
+  onNavigate: Navigate;
+}) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const details = ref.current;
+    if (!details) return;
+    const doc = details.ownerDocument;
+    const closeOutside = (event: PointerEvent) => {
+      if (details.open && !event.composedPath().includes(details)) details.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !details.open) return;
+      const restoreFocus = details.contains(doc.activeElement);
+      details.open = false;
+      if (restoreFocus) {
+        event.preventDefault();
+        details.querySelector('summary')?.focus();
+      }
+    };
+    doc.addEventListener('pointerdown', closeOutside, true);
+    doc.addEventListener('keydown', closeOnEscape);
+    return () => {
+      doc.removeEventListener('pointerdown', closeOutside, true);
+      doc.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <details
+      ref={ref}
+      onBlur={({currentTarget, relatedTarget}) => {
+        // A pointer press inside can blur the summary without moving focus to another element.
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) currentTarget.open = false;
+      }}
+    >
+      <summary>
+        Joints &amp; whole limb <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <RegionLinks label={label} regions={regions} onNavigate={onNavigate} />
+    </details>
   );
 }
 
@@ -174,22 +224,11 @@ export function RegionChooser({
                       regions={inOrder(regions, group.base)}
                       onNavigate={onNavigate}
                     />
-                    <details
-                      onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                          event.currentTarget.open = false;
-                        }
-                      }}
-                    >
-                      <summary>
-                        Joints &amp; whole limb <ChevronDown size={16} aria-hidden="true" />
-                      </summary>
-                      <RegionLinks
-                        label={`${group.label} joints and whole limb`}
-                        regions={inOrder(regions, group.extra)}
-                        onNavigate={onNavigate}
-                      />
-                    </details>
+                    <LimbDetails
+                      label={`${group.label} joints and whole limb`}
+                      regions={inOrder(regions, group.extra)}
+                      onNavigate={onNavigate}
+                    />
                   </section>
                 ))}
               </div>

@@ -343,12 +343,14 @@ export async function checkRegionFirst({
       );
       const lowerMenu = page.locator('.chooser-regions details').last();
       await lowerMenu.locator('summary').click();
+      await lowerMenu.getByRole('link', {name: 'Hip', exact: true}).waitFor();
+      await jointMenu.getByRole('link', {name: 'Elbow', exact: true}).waitFor({state: 'hidden'});
       assert.deepEqual(
         await homeLayout(),
         closedLayout,
-        'Opening both menus keeps the home layout',
+        'Switching joint menus keeps the home layout',
       );
-      await lowerMenu.locator('summary').click();
+      await jointMenu.locator('summary').click();
       await jointMenu.evaluate((menu) => menu.scrollIntoView({block: 'center'}));
       const jointRows = await page
         .locator('.chooser-regions details > summary')
@@ -585,6 +587,33 @@ export async function checkRegionFirst({
       await state('main', 'data-mode', 'chooser');
       assert.equal(await page.locator('canvas').count(), 0);
       await retired(foot, 'Return home disposes Foot');
+
+      phase = 'joint-link';
+      const jointSummary = jointMenu.locator('summary');
+      await jointSummary.click();
+      await jointSummary.focus();
+      const wrist = jointMenu.getByRole('link', {name: 'Wrist', exact: true});
+      await wrist.evaluate((link) => {
+        const summary = link.closest('details').querySelector('summary');
+        // Reproduce browsers that blur the summary without focusing the link on mouse down.
+        link.addEventListener(
+          'mousedown',
+          (event) => {
+            event.preventDefault();
+            summary.blur();
+          },
+          {once: true},
+        );
+      });
+      await wrist.click();
+      await state('main', 'data-region', 'wrist');
+      assert.equal(route().regionId, 'wrist');
+      await ready();
+      const wristOwner = await live('Wrist');
+      record('Wrist opens from the joint menu after a pointer press blurs the summary', wristOwner);
+      await page.getByRole('button', {name: 'Lamina home', exact: true}).click();
+      await state('main', 'data-mode', 'chooser');
+      await retired(wristOwner, 'Returning home releases Wrist');
       await page.setViewportSize(desktopViewport);
 
       phase = 'thorax-plate';

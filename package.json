@@ -48,6 +48,7 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "^0.159.0",
     "@vitejs/plugin-react": "6.0.2",
+    "happy-dom": "21.0.4",
     "lefthook": "2.2.4",
     "markdown-it": "15.0.3",
     "meshoptimizer": "^1.2.0",
