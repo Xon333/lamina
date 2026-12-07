@@ -157,6 +157,19 @@ test('unconfigured runtime keeps explorer and reloads working; private endpoints
     INDEX_HTML,
   );
   assert.equal((await fetch(`${f.url}/models/missing.bin`)).status, 404);
+  for (const name of [
+    'region-hand-right-0123456789abcdef.bin',
+    'region-hand-right-0123456789abcdef.bin.gz',
+    'body-0.bin',
+  ]) {
+    await writeFile(path.join(f.distRoot, 'models', name), 'mesh');
+    const mesh = await fetch(`${f.url}/models/${name}`, {method: 'HEAD'});
+    assert.equal(mesh.status, 200);
+    assert.equal(
+      mesh.headers.get('cache-control'),
+      name.startsWith('region-') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    );
+  }
   assert.equal((await fetch(`${f.url}/api/unknown`)).status, 404);
   assert.equal((await fetch(`${f.url}/.env`)).status, 404);
   assert.equal((await fetch(`${f.url}/_headers`)).status, 404);
