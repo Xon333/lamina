@@ -2,7 +2,7 @@
 
 Interactive regional 3D human anatomy atlas built with React, Three.js, and BodyParts3D.
 
-**Live demo:** [lamina.otishz.com](https://lamina.otishz.com)
+[Public Lamina](https://lamina.otishz.com) runs on Cloudflare Workers. Private UNI is parked. Lamina retains the [course consumer and recovery requirements](docs/course-runtime.md#recovering-uni) and the [AnatoBase study roadmap](docs/uni-anatomy-roadmap.md).
 
 | Region chooser (dark) | Regional study view (light) |
 | --- | --- |
@@ -43,7 +43,7 @@ Open `http://localhost:3016`. Run `npm run build` to emit the static site into `
 
 Lamina builds to a static Vite bundle in `dist/` (~92 MiB total, ~32 MiB compressed `.bin.gz` geometry, largest file 3.8 MiB) using hash routes (`#region=...`).
 
-- **Root-path static hosts (e.g. Cloudflare Pages):** Run `npm run build` and publish `dist/`.
+- **Root-path static hosts:** Run `npm run build` and publish `dist/`.
 - **Subpath hosts (e.g. GitHub Pages project site):** Set Vite `base` and prefix root-relative asset fetches with `import.meta.env.BASE_URL`, or attach a custom domain at `/`.
 
 <details>
