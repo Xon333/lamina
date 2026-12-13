@@ -1,15 +1,19 @@
 # UNI anatomy roadmap from muscle attachments to motion
 
-Find the brachialis and predict which bone moves when the upper arm stays still. Check the prediction against three poses of elbow flexion. Human Atlas already supplies the regional view and source links. Function and Motion are proposed study steps. The owner named BodyVista, the anatomy illustration toolkit and Solid 2 as comparison sources. [Issue #8](https://github.com/Xon333/lamina/issues/8)
+Find the brachialis and predict which bone moves when the upper arm stays still. Check the prediction against three poses of elbow flexion. Human Atlas already supplies the regional view and source links. Function and Motion are proposed study steps. The owner named BodyVista, the anatomy illustration toolkit and Solid 2 as comparison sources.
+
+## AnatoBase evidence
+
+This roadmap and [PR #13](https://github.com/Xon333/lamina/pull/13) preserve the public findings from the AnatoBase reverse-engineering review (REA). The raw evidence has not been located. Its absence does not establish that anyone deleted it.
 
 ## What AnatoBase shows
 
 | Study task | Public evidence | Implication for UNI |
 | --- | --- | --- |
 | Find the structure | Regional chapters progress from bone to muscle, function and motion. Still plates cover joint types, planes and attachment landmarks. The clavicle is one public example. [Anatomy Library](https://anatobase.com/en/pages/product-video#pv-still) | Keep the surrounding bones visible when the student selects a muscle. |
-| Explain the action | One accent marks the muscle. A second can mark an attachment. Leader lines connect labels to landmarks. [Colour guide](https://anatobase.com/en/pages/story-color) · [Teardown](https://github.com/Xon333/lamina/issues/8) | Label origin and insertion in words. Ask which bone moves when the muscle shortens. |
+| Explain the action | One accent marks the muscle. A second can mark an attachment. Leader lines connect labels to landmarks. [Colour guide](https://anatobase.com/en/pages/story-color) | Label origin and insertion in words. Ask which bone moves when the muscle shortens. |
 | Check the prediction | The shoulder-abduction example labels front, anterolateral, side and back views. The Motion Library describes links from a movement to other views and to the muscles involved. [Motion Library](https://anatobase.com/en/pages/product-motion#mv-five) | Keep the action name stable across camera views. Give the student a return link to the same muscle. |
-| Study on a phone | Issue #8 records two libraries side by side at 1440 px, a full-width stack with a compact menu at 390 × 844, and one focused preview. The home grid stacks at 768 px. Product photo grids also reflow at 900 px. [Home](https://anatobase.com/en/) · [Motion Library](https://anatobase.com/en/pages/product-motion) · [Viewport observations](https://github.com/Xon333/lamina/issues/8) | Keep one preview and its controls readable at phone width. |
+| Study on a phone | The roadmap in [PR #13](https://github.com/Xon333/lamina/pull/13) describes two libraries side by side at 1440 px, a full-width stack with a compact menu at 390 × 844, and one focused preview. The home grid stacks at 768 px. Product photo grids also reflow at 900 px. [Home](https://anatobase.com/en/) · [Motion Library](https://anatobase.com/en/pages/product-motion) | Keep one preview and its controls readable at phone width. |
 
 Static inspection of the public player's `playMp4` function shows that it queues clips near the viewport, pauses them outside the playback area and releases the video source farther away. UNI can defer the first motion request until the student chooses **Open motion**. [Public preview player](https://anatobase.com/pages/js/demo-player.js?v=20261110zh)
 

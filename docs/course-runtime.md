@@ -2,9 +2,15 @@
 
 UNI extends the existing React/Vite atlas. `AnatomyScene`, the BodyParts3D catalogue and compressed chunks, merged geometry, GPU state textures, picking, orbit controls and exploded layouts remain the rendering path. A course region supplies the visible surrounding meshes, while a selected structure supplies the highlight independently. Opening a region starts with an empty highlight selection. Neutral objective context uses the same visibility and camera fit and never acquires a target highlight.
 
+## Recovering UNI
+
+Private UNI is parked. Keep the course consumer and [canonical exporter](course-export.md) available. Earlier deployment records describe past checks.
+
+To recover the course, use the matching application revision, pinned catalogue and validated course bundle. To regenerate the bundle, obtain the owner's canonical course input, manifest and all registered sources. Keep the original note headings, PDF pages, figures and captures available. Run both [bundle checks](course-export.md) before resuming use. Verify a study link and its exact source return. Keep course data out of the public build.
+
 ## Source of truth
 
-The producer is SpaceO's [course contract](https://github.com/Xon333/SpaceO/blob/codex/uni-course-integration-2026-10-10/Notes/Codex/Sources/UNI/anatomy/human-atlas/README.md) and [exporter](https://github.com/Xon333/SpaceO/blob/codex/uni-course-integration-2026-10-10/.spaceo/atlas-course/export.py). Human Atlas consumes its **generated snapshot**, not the authored `terms` input. Content, evidence and future lectures remain owned by SpaceO. [The shared integration record](https://github.com/Xon333/SpaceO/blob/codex/uni-course-integration-2026-10-10/.spaceo/INTEGRATION.md) owns the current revision pair and merge order; [native state](NATIVE.md) records what is actually deployed.
+The content owner maintains the authored terms, notes and evidence. Lamina consumes the generated snapshot.
 
 Portable hubs may link to existing course notes without changing these bindings. Moving a bound note or changing its heading requires updating the authored binding, regenerating the snapshot and running the existing paired exporter/consumer check in the same change. Navigation aliases do not replace exact source paths or PDF page evidence.
 
