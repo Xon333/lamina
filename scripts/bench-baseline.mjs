@@ -157,8 +157,11 @@ async function measure(page, base) {
 const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8'}).trim();
 const report = {
   measuredAt: new Date().toISOString(),
-  commit: git('rev-parse', 'HEAD'),
-  dirty: Boolean(git('status', '--porcelain')),
+  commit: process.env.ATLAS_GIT_COMMIT || git('rev-parse', 'HEAD'),
+  dirty:
+    process.env.ATLAS_GIT_DIRTY != null
+      ? process.env.ATLAS_GIT_DIRTY === '1'
+      : Boolean(git('status', '--porcelain')),
   machine: {
     platform: process.platform,
     arch: process.arch,
