@@ -38,7 +38,6 @@ export function RegionControls({
       const sets = values
         .map((value) => ({value, ids: members(value)}))
         .filter((option) => option.ids.length);
-      // A filter belongs here only if it can change which anatomy is on screen.
       return new Set(sets.map((option) => option.ids.join(','))).size > 1
         ? sets.map((option) => option.value)
         : [];

@@ -57,7 +57,6 @@ test('GPU work is coalesced behind one fence, with only nonblocking readiness ch
   gl.status = gl.ALREADY_SIGNALED;
   assert.equal(gate.ready(), true);
   assert.deepEqual(gl.deleted, gl.fences);
-  // No pending frame requires no further GL work; this helper schedules nothing.
   const waits = gl.waits.length;
   assert.equal(gate.ready(), true);
   assert.equal(gl.waits.length, waits);
@@ -157,8 +156,6 @@ test('idle, hidden and offscreen resets exclude inactive wall time from the resu
   }
 });
 
-// Real pinned OrbitControls needs only an event surface for these camera tests;
-// no WebGL context, browser, renderer or substituted damping implementation.
 function orbit(t) {
   class Surface extends EventTarget {
     style = {};
@@ -308,8 +305,6 @@ test('actual autorotation preserves its configured steady rate with slow visible
   for (const intervals of [Array(660).fill(1 / 60), Array(330).fill(1 / 30), Array(10).fill(1.1)]) {
     const {controls} = orbit(t);
     controls.autoRotate = true;
-    // Autorotation is damped on startup in the pinned control. Compare its steady
-    // rate after the same 11 visible seconds, without changing autoRotateSpeed.
     for (const seconds of intervals) updateVisibleControls(controls, seconds);
     const start = controls.getAzimuthalAngle();
     for (const seconds of intervals) updateVisibleControls(controls, seconds);

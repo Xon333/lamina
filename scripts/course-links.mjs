@@ -1,4 +1,3 @@
-/** Print private, runtime-derived scene links for the existing SpaceO notes. Nothing is written to Git. */
 import {parseArgs} from 'node:util';
 import {serializeAtlasLink} from '../app/course-navigation.ts';
 

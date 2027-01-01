@@ -1,7 +1,3 @@
-// Optional real-browser regression check. Course expectations come from the private
-// runtime response; this file contains no copied course data or teaching assets.
-// ATLAS_TEST_SCOPE=dark runs only the theme, source-control, and responsive-rendering checks.
-// ATLAS_TEST_SCOPE=resource checks on-demand rendering; ATLAS_RESOURCE_BASELINE=1 only records its older baseline.
 import assert from 'node:assert/strict';
 import {regionalChecks} from './regional-browser-checks.mjs';
 import {resolveAtlasLink} from '../app/course-navigation.ts';
@@ -37,8 +33,6 @@ await mkdir(output, {recursive: true});
 let server;
 let base = process.env.ATLAS_TEST_URL;
 if (!base) {
-  // An ephemeral loopback server uses the existing built app and runtime configuration.
-  // It does not modify or launch the accepted Mac/OMV deployment.
   ({server} = await createPrivateServer({
     ...runtimeConfig(),
     host: '127.0.0.1',
@@ -62,13 +56,11 @@ const context = await browser.newContext({
   reducedMotion: 'reduce',
   colorScheme: 'light',
 });
-// Exercise the supported fallback used when clipboard access is unavailable on a private HTTP origin.
 await context.addInitScript(() =>
   Object.defineProperty(navigator, 'clipboard', {configurable: true, get: () => undefined}),
 );
 await context.addInitScript(
   ({minimumGpuFrameMs}) => {
-    // Test-only instrumentation: no renderer debug API, production polling, or new dependency.
     const probe = (window.__atlasResourceProbe = {
       callbacks: 0,
       draws: 0,
@@ -95,12 +87,10 @@ await context.addInitScript(
       probe.pending.delete(id);
       cancel(id);
     };
-    // Slow-GPU regression: delay only the test's observation of an existing fence.
-    // The real GPU must still signal completion; geometry, draws and timeouts stay unchanged.
     if (minimumGpuFrameMs && window.WebGL2RenderingContext) {
       const gl = window.WebGL2RenderingContext.prototype,
         submitted = new WeakMap();
-      // oxlint-disable-next-line typescript/unbound-method -- The wrappers restore the WebGL receiver with apply.
+      // oxlint-disable-next-line typescript/unbound-method
       const {fenceSync, clientWaitSync} = gl;
       gl.fenceSync = function (...args) {
         const fence = fenceSync.apply(this, args);
@@ -183,8 +173,6 @@ const ready = async () => {
 };
 const screenshot = async (name, inspectSelection = false, inspectNeutral = false) => {
   await frame();
-  // Observe the real demand renderer settling. Two animation callbacks alone
-  // can run before a queued GPU frame permits the newest selection to render.
   await page.waitForFunction(
     () =>
       window.__atlasResourceProbe.pending.size === 0 &&
@@ -200,8 +188,6 @@ const screenshot = async (name, inspectSelection = false, inspectNeutral = false
   });
   report.screenshots.push(`${name}.png`);
   if (!inspectSelection && !inspectNeutral && !inspectDark) return;
-  // Read the rendered image, excluding UI, so a correct DOM count cannot hide a lost camera fit.
-  // This checks the existing renderer's green selection tint without exposing a scene debug API.
   const measurement = await page.evaluate(
     async ({encoded, inspectNeutral}) => {
       const image = new Image();
@@ -214,7 +200,6 @@ const screenshot = async (name, inspectSelection = false, inspectNeutral = false
       ctx.drawImage(image, 0, 0);
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       const scale = canvas.width / innerWidth;
-      // Include the existing focus rings outside control boxes; their mint color is UI, not anatomy.
       const excluded = [
         ...document.querySelectorAll(
           '.course-panel,.layers-panel,.detail-sheet,.top-actions,.mode-switch,.view-controls,.bottom-dock,.identity,.scene-caption,.studio-footer',
@@ -425,7 +410,6 @@ const darkFirstPaint = async () => {
   });
   try {
     const initialPage = await initial.newPage();
-    // A delayed bundle or stylesheet must not expose a white initial canvas.
     await initialPage.route('**/*', (route) =>
       ['script', 'stylesheet'].includes(route.request().resourceType())
         ? route.abort()
@@ -700,7 +684,6 @@ const resourceChecks = async (atlas) => {
     return result;
   };
   const quiet = async (name) => {
-    // Timer polling belongs only to this bounded test, so it cannot create measured animation callbacks.
     await page.waitForFunction(
       (baseline) =>
         performance.now() - window.__atlasResourceProbe.lastDrawAt > 600 &&
@@ -796,8 +779,6 @@ const resourceChecks = async (atlas) => {
     await page.getByRole('slider').press('End');
   });
   assert.equal(await page.getByRole('slider').inputValue(), '100');
-  // Exercise the original failing transition directly: Reset must restore every
-  // system while reassembling an exploded inventory, without an intermediate Home.
   await advances('reset-from-skeleton-inventory', () =>
     page.getByRole('button', {name: 'Assemble and reset', exact: true}).click(),
   );
@@ -856,7 +837,6 @@ const resourceChecks = async (atlas) => {
     await page.reload({waitUntil: 'domcontentloaded'});
     await page.locator('.scene canvas').waitFor();
     await requested;
-    // Exercise the real error handler before delayed model downloads can report 100%.
     await page
       .locator('.scene canvas')
       .evaluate((canvas) =>

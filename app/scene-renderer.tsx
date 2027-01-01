@@ -57,7 +57,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       contextUnavailable = false,
       inFrame = false;
     const frameClock = new VisibleFrameClock();
-    // Keep chunk arrival CPU-only: drawing every partial assembly multiplies loading work.
     const canRender = () =>
       ready &&
       !disposed &&
@@ -66,8 +65,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       inViewport &&
       el.clientWidth > 0 &&
       el.clientHeight > 0;
-    // One pending frame at most. Camera damping and explicit animation keep it alive;
-    // a settled or hidden viewer has no frame callback or polling timer.
     const requestFrame = () => {
       if (!frame && !inFrame && canRender()) frame = requestAnimationFrame(animate);
     };
@@ -260,8 +257,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
           '#include <clipping_planes_fragment>',
           '#include <clipping_planes_fragment>\nif (partVisible < 0.5) discard;',
         );
-        // Tint the diffuse material in linear colour. The actual normals, lights and
-        // occlusion still model every ridge and recess, including on the active part.
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -298,7 +293,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
           'position',
           new T.BufferAttribute(new Float32Array(buffer, p.positions, p.vertexCount * 3), 3),
         );
-        // GPU normalized signed-short normals keep the complete atlas compact in memory.
         g.setAttribute(
           'normal',
           new T.BufferAttribute(new Int16Array(buffer, p.normals, p.vertexCount * 3), 3, true),
@@ -338,8 +332,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
 
     const viewDirection = (view: View) =>
       new T.Vector3(...CAMERA_VIEWS[view].direction).normalize();
-    // Fit the visible assembly inside its own canvas. Controls and inspectors occupy
-    // separate layout cells. Projecting the corners also handles side and pole views.
     const fit = (view: View) => {
       const box = new T.Box3(),
         translated = new T.Box3(),
@@ -447,8 +439,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
     const pickMesh = (x: number, y: number) => {
       pointer.set((x / el.clientWidth) * 2 - 1, 1 - (y / el.clientHeight) * 2);
       raycaster.setFromCamera(pointer, camera);
-      // In the full body a ray can cross many nested organs. Test bounding boxes
-      // front to back so a nearer surface can rule out every more distant mesh.
       const candidates: {mesh: T.Mesh; index: number; entry: number}[] = [];
       const ray = raycaster.ray;
       pickers.forEach((mesh, i) => {
@@ -471,8 +461,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       }
       return found;
     };
-    // A name can point only to a screen position whose frontmost mesh owns that name.
-    // Try the centre first, then a bounded sample of its actual surface for curved or partly covered parts.
     const labelAnchor = (i: number) => {
       if (anchors.has(i)) return anchors.get(i) ?? null;
       const mesh = pickers[i];
@@ -484,7 +472,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
         for (let sample = 0; sample <= 16; sample++) {
           if (!sample) projected.copy(centers[i]);
           else {
-            // Picker attributes span a merged batch. Only these indexed triangles belong to this mesh.
             const face = start + 3 * Math.floor(((sample - 0.5) / 16) * (count / 3));
             projected.set(0, 0, 0);
             for (let k = face; k < face + 3; k++)
@@ -573,8 +560,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
         frameClock.reset();
         return;
       }
-      // Check only for requested work. The final idle frame leaves no polling loop;
-      // a later input reuses its completed fence before submitting the latest state.
       if (!gpu.ready()) {
         frame = requestAnimationFrame(animate);
         return;
@@ -659,8 +644,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
             mesh.updateMatrixWorld(true);
           }
         });
-        // Keep the existing per-part shader mask for mixed batches. Entirely hidden
-        // batches need no draw call, vertex work or fragment discard.
         batches.forEach(({mesh, indices}) => {
           mesh.visible = indices.some((i) => data[i * 4 + 3] > 0.5);
         });
@@ -668,7 +651,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
         selectionActive.value = highlightedCount ? 1 : 0;
         hasSolid = visibleParts.some((p) => p.system !== 'integumentary');
         const skin = mats.get('integumentary')!;
-        // Skin is a faint shell around internal anatomy, and a solid study surface by itself.
         skin.needsUpdate = skin.transparent !== hasSolid;
         skin.transparent = hasSolid;
         skin.depthWrite = !hasSolid;
@@ -761,8 +743,6 @@ export default function SceneRenderer({geometry, state, onSelect, onProgress, on
       requestRender();
     };
     requestRender();
-    // Failure and unmount share one release path. A failed load must not leave
-    // partial batches alive or let another worker resurrect this renderer.
     const release = (status: 'disposed' | 'error' | 'context-lost') => {
       if (disposed) return;
       disposed = true;

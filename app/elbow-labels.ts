@@ -9,7 +9,6 @@ function overlaps(a: Rect, b: Rect) {
   );
 }
 
-/** Keep the short leader horizontal so its endpoint always identifies the sampled surface. */
 function labelPosition(anchor: Point, width: number, height: number, stage: Rect, blocked: Rect[]) {
   for (const side of ['right', 'left'] as const) {
     const left = side === 'right' ? anchor.x + 14 : anchor.x - width - 14;
@@ -36,7 +35,6 @@ function labelPosition(anchor: Point, width: number, height: number, stage: Rect
 const panels =
   '.detail-sheet, .studio-header, .region-panel, .course-panel, .view-controls, .bottom-dock, .search-panel, .scene-state, .studio-footer';
 
-/** Each projected mesh keeps one native button for the lifetime of the elbow assembly. */
 export function createElbowLabels(
   host: HTMLElement,
   parts: readonly Part[],

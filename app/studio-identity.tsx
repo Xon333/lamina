@@ -63,9 +63,7 @@ export function ThemeToggle({sl = false}: {sl?: boolean}) {
         setDark(next);
         try {
           localStorage.setItem('human-atlas.theme', next ? 'dark' : 'light');
-        } catch {
-          /* The theme still works for this page when storage is unavailable. */
-        }
+        } catch {}
       }}
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}

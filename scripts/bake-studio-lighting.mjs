@@ -36,7 +36,6 @@ try {
     const room = new RoomEnvironment();
     const generator = new T.PMREMGenerator(renderer);
     const env = generator.fromScene(room, 0.04);
-    // Three r159 stores mips -2 and -1 in two rows of 16px faces at x=240, y=960.
     if (env.width !== 768 || env.height !== 1024) throw new Error('Unexpected CubeUV layout');
     const width = 96;
     const height = 32;

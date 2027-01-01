@@ -56,7 +56,6 @@ import {
 } from './course-navigation';
 import type {CourseConcept, CourseSelection, UnmappedObjective} from './course';
 import type {StudyFilters} from './study-region';
-// Defining lazy does not fetch the renderer; only a validated route renders it.
 const AnatomyScene = lazy(() => import('./scene'));
 const AnatomySearch = lazy(() => import('./anatomy-search'));
 type WorkspacePanel = 'browse' | 'regions' | 'search' | 'study';
@@ -191,7 +190,6 @@ export default function Home() {
     (courseMode && !activeLink.objectiveId && courseSelection?.conceptIds.includes('FMA37667'));
   const labelConcepts = useMemo(() => {
     if (!elbowPilot || !atlas) return undefined;
-    // The pilot names whole brachialis, humerus and ulna meshes on each available side.
     const labels = new Map<string, string>();
     for (const id of ['FMA37667', 'FMA13303', 'FMA23466']) {
       const concept = atlas.concepts.find((item) => item.id === id);
@@ -776,9 +774,7 @@ export default function Home() {
               setState((s) => ({...s, highlight}));
               try {
                 localStorage.setItem(HIGHLIGHT_STORAGE_KEY, highlight);
-              } catch {
-                /* The highlight still works for this page when storage is unavailable. */
-              }
+              } catch {}
             }}
             onExplode={(explode) =>
               setState((s) => ({

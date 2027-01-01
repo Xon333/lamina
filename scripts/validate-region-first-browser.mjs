@@ -1,4 +1,3 @@
-// Representative region-first checks on the caller's actual Playwright page.
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -13,8 +12,6 @@ const geometryPath = (url) => /\/models\/[^/]+\.bin(?:\.gz)?$/.test(new URL(url)
 const sceneModulePath = (url) =>
   /\/(?:app\/)?scene(?:-renderer)?(?:[.-])/.test(new URL(url).pathname);
 
-// Adapted from validate-memory-browser.mjs: observe actual buffer ownership and
-// the browser's context-lost event. Losing a context never counts as deletion.
 function installOwnershipProbe() {
   const contexts = new WeakMap(),
     buffers = new WeakMap(),
@@ -22,7 +19,7 @@ function installOwnershipProbe() {
     observedExtensions = new WeakSet();
   let contextId = 0,
     bufferId = 0;
-  // oxlint-disable-next-line typescript/unbound-method -- The wrapper restores the canvas receiver with apply.
+  // oxlint-disable-next-line typescript/unbound-method
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (...args) {
     const gl = getContext.apply(this, args);
@@ -87,8 +84,6 @@ function installOwnershipProbe() {
             gl = this;
           result.loseContext = function (...values) {
             const value = lose.apply(this, values);
-            // Observe the real context state, not merely a request. A detached
-            // canvas can be collected before its asynchronous loss event arrives.
             record.contextLost = gl.isContextLost();
             return value;
           };
@@ -136,11 +131,6 @@ function installOwnershipProbe() {
     }));
 }
 
-/**
- * The parent owns browser launch/closure. Run-code can import this function and
- * pass its existing page; all screenshots and the report remain local to output.
- * A fresh document is used for each cold route, retaining that same browser page.
- */
 export async function checkRegionFirst({
   page,
   base,
@@ -181,7 +171,6 @@ export async function checkRegionFirst({
   };
   const onRequestFailed = (request) => {
     const message = request.failure()?.errorText ?? 'Request failed';
-    // Document navigation and renderer disposal deliberately abort stale fetches.
     if (message !== 'net::ERR_ABORTED')
       report.errors.push({phase, kind: 'requestfailed', url: request.url(), message});
   };
@@ -193,8 +182,6 @@ export async function checkRegionFirst({
     if (response.request().resourceType() !== 'script') return;
     const requestedPhase = phase;
     if (sceneModulePath(url)) sceneModules.push({phase: requestedPhase, url});
-    // Production filenames can be hashed. Identify the lazy renderer by its
-    // existing canvas label as well as dev/module paths, without chunk counts.
     const read = response
       .text()
       .then((body) => {
@@ -298,7 +285,6 @@ export async function checkRegionFirst({
   try {
     await page.addInitScript(installOwnershipProbe);
     await page.setViewportSize(desktopViewport);
-    // Clear the document before navigation; page routing also disables HTTP cache.
     const uncached = (route) => route.continue();
     await page.route('**/models/**', uncached);
     try {
@@ -387,7 +373,6 @@ export async function checkRegionFirst({
         return resolved;
       };
       phase = 'hand';
-      // Let one chunk finish so the percentage stays between 0 and 100 during the check.
       const handChunks = [];
       const holdAfterFirst = (route) => {
         handChunks.push(route);
@@ -527,7 +512,6 @@ export async function checkRegionFirst({
       record('Rotation starts, produces a subsequent GL draw, and pauses');
 
       phase = 'foot';
-      // Search/inspection closes via Escape; region navigation remains real UI.
       await page.keyboard.press('Escape');
       await page.getByRole('button', {name: 'Regions', exact: true}).click();
       assert.equal(
@@ -550,7 +534,6 @@ export async function checkRegionFirst({
       await page.setViewportSize({width: 390, height: 844});
       await page.getByRole('button', {name: 'Structures', exact: true}).click();
       await page.locator('.region-detail').waitFor({state: 'visible', timeout});
-      // Wait for the renderer's resize, then record geometry/layout without pixel thresholds.
       await page.waitForFunction(
         () => {
           const canvas = document.querySelector('.scene canvas');
@@ -595,7 +578,6 @@ export async function checkRegionFirst({
       const wrist = jointMenu.getByRole('link', {name: 'Wrist', exact: true});
       await wrist.evaluate((link) => {
         const summary = link.closest('details').querySelector('summary');
-        // Reproduce browsers that blur the summary without focusing the link on mouse down.
         link.addEventListener(
           'mousedown',
           (event) => {
@@ -1011,9 +993,7 @@ export async function checkRegionFirst({
     report.error = String(error);
     try {
       await screenshot('failure');
-    } catch {
-      /* Preserve the original failure if page is unavailable. */
-    }
+    } catch {}
     throw error;
   } finally {
     await Promise.all(scriptReads);

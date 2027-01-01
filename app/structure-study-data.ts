@@ -48,8 +48,6 @@ const systemChapters: Record<SystemId, string> = {
   connective: '4-3-connective-tissue-supports-and-protects',
 };
 
-// Scope keywords to the selected system so a name such as "ulnar vein"
-// follows the vascular reference instead of the upper limb bones.
 const chapterRules: Partial<Record<SystemId, [RegExp, string][]>> = {
   skeletal: [
     [/\bjoints?\b/, synovialJoints],
@@ -164,8 +162,6 @@ function unsided(name: string) {
     .trim();
 }
 
-/** A named connection comes from the teaching reference. Other connections are
- * exact catalogue memberships, which do not imply a joint or an attachment. */
 export function studyContext(atlas: Atlas, concept: Concept, mesh?: Part) {
   const name = unsided(mesh?.name ?? concept.name);
   const note = notes[name];
@@ -195,8 +191,6 @@ export function studyContext(atlas: Atlas, concept: Concept, mesh?: Part) {
         : textbookHref(overviewChapter ?? chapterForStructure(name, firstPart?.system)),
     isConnection: !!note,
     related: related.map((item) => {
-      // A paired connection stays on the selected side. Midline structures
-      // and catalogue groups open as their complete source concepts.
       const sided =
         side && note && item.elements.length === 2
           ? atlas.parts.filter((part) => item.elements.includes(part.id) && partSide(part) === side)
@@ -229,8 +223,6 @@ export function readStudySet(storage: Storage): SavedStructure[] {
   return entries;
 }
 
-/** One key per structure keeps independent saves in different tabs independent.
- * A mesh can be reached through several FMA concepts and occupies one place in the set. */
 export function setStudyBookmark(storage: Storage, entry: SavedStructure, saved: boolean) {
   if (
     !conceptId.test(entry.structureId) ||

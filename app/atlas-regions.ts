@@ -2,10 +2,6 @@ import type {Atlas, AtlasRegion} from './anatomy';
 
 type AtlasRegionDefinition = Omit<AtlasRegion, 'elements'>;
 
-/** Permanent views of the existing source meshes. Concepts are source anchors,
- * not exhaustive regional membership: the generated catalogue supplies that.
- * A mesh crossing a boundary stays whole and can occur in several views.
- */
 export const ATLAS_REGIONS: AtlasRegionDefinition[] = [
   {
     id: 'head',
@@ -125,7 +121,6 @@ function regionView(definition: AtlasRegionDefinition, catalogue: AtlasRegion): 
   return {id: definition.id, label: definition.label, elements: [...catalogue.elements]};
 }
 
-/** Definitions own display order and names. The catalogue owns complete membership. */
 export function atlasRegions(atlas: Atlas): AtlasRegion[] {
   if (!atlas.regions) return [];
   const entries = new Map(atlas.regions.map((region) => [region.id, region]));
@@ -141,7 +136,6 @@ export function atlasRegion(atlas: Atlas, id: string | undefined): AtlasRegion |
   return definition && catalogue ? regionView(definition, catalogue) : undefined;
 }
 
-/** Reuse a containing preferred view or choose the smallest complete view in definition order. */
 export function regionForElements(
   atlas: Atlas,
   ids: readonly string[],

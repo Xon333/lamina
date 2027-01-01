@@ -23,13 +23,12 @@ export function CopySceneLink({sl = false}: {sl?: boolean}) {
     try {
       await navigator.clipboard.writeText(location.href);
     } catch {
-      // The async clipboard requires HTTPS. LAN classrooms can still copy a selected input.
       flushSync(() => setReveal(true));
       address.current?.select();
       try {
         if (!document.execCommand('copy')) return;
       } catch {
-        return; // Leave the selected address available for manual copying.
+        return;
       }
       closeAddress();
     }

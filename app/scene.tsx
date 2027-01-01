@@ -10,7 +10,6 @@ interface Props {
   onProgress: (n: number) => void;
   onError: (s: string) => void;
 }
-/** Reuse the accepted renderer without retaining the rest of the body for a region. */
 export default function AnatomyScene({atlas, state, ...callbacks}: Props) {
   const requested = requestedGeometry(state),
     key = JSON.stringify(requested ?? null);

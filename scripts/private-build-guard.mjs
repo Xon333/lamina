@@ -1,4 +1,3 @@
-/** Fail a public build before copying local course files. This never reads runtime input paths. */
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {lstat, readdir, realpath, readFile} from 'node:fs/promises';
@@ -16,15 +15,12 @@ const CLIENT_SOURCE = new Set([
   '.svg',
   '.html',
 ]);
-// These are the application's existing, redistributable assets. Review provenance before expanding.
-// The still plate is a shaded rendering of the public BodyParts3D thoracic skeleton.
 const REVIEWED_PUBLIC_FILES = new Set([
   '_headers',
   'ATTRIBUTION.md',
   'favicon.ico',
   'favicon.svg',
   'models/atlas.json',
-  // Cropped from the public region chooser screenshot in docs/assets/lamina-home.png.
   'og-image.png',
   'thorax-plate.webp',
 ]);
@@ -57,7 +53,6 @@ function fail(relative, reason) {
 }
 export function approvedPublicFile(relative) {
   const file = slash(relative);
-  // Exact-byte BodyParts3D partitions; no teaching data or arbitrary named assets.
   return (
     REVIEWED_PUBLIC_FILES.has(file) ||
     /^models\/body-\d+\.bin(?:\.gz)?$/.test(file) ||
@@ -134,7 +129,6 @@ export function approvedBuildFile(relative) {
   const bundledCode =
     relative === 'index.html' ||
     /^assets\/[A-Za-z0-9_.-]+\.(?:js|css|js\.map|css\.map)$/.test(relative);
-  // Cloudflare Workers' static assets ignore manifest.
   return (
     !unsafeName(relative) &&
     (bundledCode || relative === '.assetsignore' || approvedPublicFile(relative))
@@ -165,7 +159,6 @@ export function privateBuildGuard(repoRoot = REPO_ROOT) {
     async load(id) {
       if (id.startsWith('\0') || !path.isAbsolute(id)) return null;
       const filename = id.split('?')[0];
-      // Every bundled local module must be in the known application tree; runtime and tests stay server-side.
       const canonical = await realpath(filename).catch(() => filename);
       if (contained(dependencies, canonical)) return null;
       if (!contained(root, canonical))

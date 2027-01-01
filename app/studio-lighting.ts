@@ -12,16 +12,13 @@ import {
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {studioLightPixels} from './studio-lighting-data';
 
-// Three r159 samples only the two baked mips at roughness >= 0.8.
 export const STUDIO_ROUGHNESS = 0.88;
-// Keep the CubeUV face layout and equivalent minimum atlas height for Three's shader.
 const width = 336,
   height = 64,
   stripWidth = 96,
   stripX = 240;
 let pixels: Uint16Array<ArrayBuffer> | undefined;
 
-/** Reuse the same radiance values in every renderer. Each owns its GPU texture. */
 function createStudioEnvironment(): DataTexture {
   if (!pixels) {
     const bytes = Uint8Array.from(atob(studioLightPixels), (char) => char.charCodeAt(0));
@@ -48,7 +45,6 @@ export function setStudioEnvironment(renderer: WebGLRenderer, scene: Scene): () 
     scene.environment = texture;
     return () => texture.dispose();
   }
-  // WebGL1 has optional half-float sampling support. Keep the existing lighting path there.
   const generator = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const target = generator.fromScene(room, 0.04);

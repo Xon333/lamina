@@ -117,7 +117,6 @@ function LimbDetails({
     <details
       ref={ref}
       onBlur={({currentTarget, relatedTarget}) => {
-        // A pointer press inside can blur the summary without moving focus to another element.
         if (relatedTarget && !currentTarget.contains(relatedTarget)) currentTarget.open = false;
       }}
     >

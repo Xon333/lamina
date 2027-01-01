@@ -258,7 +258,6 @@ test('conflicting source targets open both sides unless an incompatible side was
       defaultLayer: 'bones',
     };
   region.elements = union(region.conceptIds);
-  // Source-only route fixture: these muscle meshes are context, never taught terms.
   const course = {
     courseId: 'synthetic-hand-context',
     concepts: [seed],

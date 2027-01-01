@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 0 # Exact-byte regional proof reads accepted PR #1 source 5224668.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

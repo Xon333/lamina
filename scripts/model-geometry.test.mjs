@@ -25,7 +25,6 @@ function picker(z, id, extraFace = false) {
 }
 
 test('shared picker arrays preserve bounded raycasts at nonzero index offsets and exploded translations', () => {
-  // Overlapping XY bounds make an incorrect full-batch drawRange hit another part.
   const pickers = [picker(0, 4), picker(0.3, 8, true), picker(0.6, 12)];
   const sourceBuffers = new Set(
     pickers.flatMap((geometry) =>

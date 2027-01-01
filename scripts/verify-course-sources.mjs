@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-/** Exercise registered real private sources through the actual Atlas runtime on loopback.
- * No deployment, copied private assets, external listener or browser is required.
- */
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {mkdtemp, mkdir, copyFile, readFile, rm, writeFile} from 'node:fs/promises';

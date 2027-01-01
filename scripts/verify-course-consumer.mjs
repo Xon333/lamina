@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-/** Check the private course bundle with the actual Human Atlas consumer.
- * Run after export-course.py; no packages, browser, generated fixtures or installs.
- */
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {gitBlobSha} from '../server/git-blob.mjs';
@@ -117,7 +114,6 @@ for (const objective of course.unmappedObjectives)
     assert.equal(Boolean(view.contextElements), context);
   }
 
-// Canonical notes stay on M1; the bundle carries exact native links, not note bodies.
 for (const [id, binding] of Object.entries(course.noteBindings)) {
   assert.equal(
     binding.note.canonicalUrl,

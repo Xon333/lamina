@@ -1,4 +1,3 @@
-/** Elapsed time advances only while the visible viewer has requested work. */
 export class VisibleFrameClock {
   private previous: number | null = null;
 
@@ -13,10 +12,6 @@ export class VisibleFrameClock {
   }
 }
 
-/** Three r159 scales autorotation by seconds but applies damping once per call.
- * Compose its nominal 60 Hz decay for this visible frame only. Native input and
- * explicit camera fits also call update() and must retain their original factor.
- */
 export function updateVisibleControls(
   controls: {dampingFactor: number; update: (seconds: number) => boolean},
   elapsed: number,
@@ -31,10 +26,6 @@ export function updateVisibleControls(
   }
 }
 
-/** Coalesce new scene state while one WebGL2 frame is still on the GPU.
- * Calls never block the main thread. WebGL1 and failed fences retain the normal
- * renderer path; callers decide when work is needed, so this owns no idle timer.
- */
 export class GpuFrameGate {
   private gl: WebGL2RenderingContext | null;
   private fence: WebGLSync | null = null;
@@ -79,9 +70,7 @@ export class GpuFrameGate {
     if (fence && this.gl) {
       try {
         this.gl.deleteSync(fence);
-      } catch {
-        /* A lost context already owns cleanup. */
-      }
+      } catch {}
     }
   }
 

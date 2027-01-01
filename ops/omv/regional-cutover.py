@@ -35,7 +35,6 @@ def properties(unit):
     for line in systemctl('show', unit, '-p',
                           'WorkingDirectory,EnvironmentFiles,DropInPaths,ActiveState,SubState').splitlines():
         key, value = line.split('=', 1)
-        # systemctl prints one EnvironmentFiles= line per file, in precedence order.
         result[key] = result[key] + ' ' + value if key in result else value
     return result
 
@@ -84,7 +83,6 @@ def main():
         print(json.dumps({'status': 'passed', 'regionalOverrideInstalled': installed}))
         return
     require(installed == (args.action == 'rollback'), 'Requested transition is already applied')
-    # All guards precede mutation. Preserve any partial-operation receipt for diagnosis.
     receipt = root / f'{args.action}-receipt.json'
     require(not receipt.exists(), 'Operation receipt already exists; inspect it before another transition')
     state = {'action': args.action, 'phase': 'validated', 'commit': read('source.json')['commit']}

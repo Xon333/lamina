@@ -118,7 +118,7 @@ class CourseExportTests(unittest.TestCase):
         self.assertEqual(payload["concepts"][0]["name"], "first fixture bone")
         self.assertEqual(payload["concepts"][0]["elements"], ["FJ2", "FJ1"])
         selection = payload["selections"][0]
-        self.assertNotIn("region", selection)  # Existing overlays remain valid.
+        self.assertNotIn("region", selection)
         self.assertEqual(selection["conceptIds"], ["FMA2", "FMA1"])
         self.assertEqual(selection["elements"], ["FJ3", "FJ1", "FJ2"])
         binding = payload["noteBindings"]["bones"]
@@ -234,7 +234,6 @@ class CourseExportTests(unittest.TestCase):
     def test_catalogue_drift_preserves_previous_export(self):
         output = export.write_export(self.root / "course.json", self.build())
         previous = output.read_bytes()
-        # Even formatting-only byte changes need an explicit review and a new pin.
         self.catalog_path.write_bytes(self.catalog_path.read_bytes() + b"\n")
         with self.assertRaisesRegex(export.CourseError, "Catalogue drift"):
             self.build()

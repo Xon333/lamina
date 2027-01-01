@@ -10,7 +10,6 @@ export type CourseStatus = PrivateCourseState['status'];
 
 const LOADING: PrivateCourseState = {status: 'loading'};
 
-/** Verify the runtime envelope against the catalogue fetched by this client. */
 export async function verifyCourseRuntime(
   input: unknown,
   catalogue: CatalogueSnapshot,
@@ -29,8 +28,6 @@ export async function verifyCourseRuntime(
     !(noteBaseUrl === null || typeof noteBaseUrl === 'string')
   )
     throw new Error('Invalid source navigation.');
-  // Plain LAN HTTP relies on the runtime's exact Git blob check and the same-origin,
-  // no-store catalogue. Secure contexts also verify the actual response bytes.
   if (globalThis.crypto?.subtle) {
     const bytes = new Uint8Array(catalogue.bytes);
     const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
@@ -59,7 +56,6 @@ export async function fetchPrivateCourse(
     credentials: 'same-origin',
   });
   signal.throwIfAborted();
-  // Static SPA hosts can rewrite an unknown API path to their HTML entry point.
   if (
     response.status === 404 ||
     (response.ok && !response.headers.get('content-type')?.includes('application/json'))

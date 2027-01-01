@@ -1,4 +1,3 @@
-// Matched reference/candidate WebGL allocations. No native RSS/FPS claim or forced GC.
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {mkdir, writeFile} from 'node:fs/promises';
@@ -70,7 +69,7 @@ try {
       caf(id);
     };
     const records = new Map();
-    // oxlint-disable-next-line typescript/unbound-method -- The wrapper restores the canvas receiver with apply.
+    // oxlint-disable-next-line typescript/unbound-method
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (...args) {
       const gl = get.apply(this, args);
@@ -85,8 +84,6 @@ try {
           contextLost: false,
         };
         records.set(id, record);
-        // The browser event, not a request to lose the context, establishes this transition.
-        // Keep explicit-delete counts intact: loss and deleteTexture are distinct mechanisms.
         this.addEventListener('webglcontextlost', () => {
           record.contextLost = true;
         });

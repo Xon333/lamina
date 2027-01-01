@@ -1,4 +1,3 @@
-// Uses the existing browser, renderer, screenshot assertions and real private export.
 import assert from 'node:assert/strict';
 import {parseAtlasLink, resolveAtlasLink} from '../app/course-navigation.ts';
 
@@ -210,8 +209,6 @@ export async function regionalChecks({
   assert.ok(await page.locator('.course-detail').isVisible());
   record('Trilingual search reuses the same target and clipboard fallback keeps the list open');
 
-  // Existing note links predate selection/region parameters. They must acquire
-  // their authored region without changing the taught target or isolating it.
   for (const target of [{structure: firstTerm.id}, {mesh: firstTerm.elements[0]}]) {
     await hash({course: course.courseId, ...target});
     const link = resolveAtlasLink(
@@ -298,7 +295,6 @@ export async function regionalChecks({
     'Conflicting source-side labels retain exact target access with both sides and an explicit source warning',
   );
 
-  // A useful default frame must fit complete regions, not merely the seed meshes.
   for (const s of course.selections.slice(1)) {
     await choose(s);
     const image = await screenshot(`region-${s.id}`, false, true);

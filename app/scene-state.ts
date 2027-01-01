@@ -43,7 +43,6 @@ export const DEFAULT_VISIBLE: SystemId[] = [
   'connective',
 ];
 
-/** Resolve focus, highlighting, and visibility from the same scene state. */
 export function sceneVisibility(state: SceneState) {
   const hasContext = !!state.context?.length;
   const focusIds = hasContext

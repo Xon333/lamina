@@ -74,7 +74,6 @@ test('abort during local gzip decoding cancels the stream and preserves the abor
   const controller = new AbortController(),
     reason = new Error('decoder replaced');
   let canceled = false;
-  // Stall only decompression; this deterministically exercises post-fetch cancellation.
   const stream = vi.spyOn(Blob.prototype, 'stream').mockImplementation(
     () =>
       new ReadableStream({
@@ -164,7 +163,6 @@ test('switching regions aborts in-flight work and does not report success', asyn
     },
     controller,
   );
-  // Even downloads that ignore abort cannot start another chunk or report a ready scene.
   controller.abort(reason);
   for (const finish of finishes) finish();
   await assert.rejects(pending, (error) => error === reason);

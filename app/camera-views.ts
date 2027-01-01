@@ -1,8 +1,6 @@
 import type {Atlas} from './anatomy';
 import type {StudySide} from './study-region';
 
-// Source coordinates: +X is anatomical left, +Y superior, +Z anterior.
-// A tiny pole offset keeps OrbitControls' fixed vertical axis well-defined.
 export const CAMERA_VIEWS = {
   'three-quarter': {direction: [0.35, 0.06, 1], en: 'Oblique', sl: 'Poševno'},
   front: {direction: [0, 0, 1], en: 'Anterior', sl: 'Od spredaj'},
@@ -14,7 +12,6 @@ export const CAMERA_VIEWS = {
 } as const;
 export type View = keyof typeof CAMERA_VIEWS;
 
-/** Use catalogue membership, never private course IDs, to name regional surfaces. */
 function surfaceRegion(
   atlas: Atlas | null,
   scope: string[] | undefined,

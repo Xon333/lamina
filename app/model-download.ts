@@ -1,7 +1,3 @@
-/** Static hosts may serve .gz as a compressed response or as a gzip file.
- * Fetch already decodes Content-Encoding; inspect the payload to avoid decoding twice.
- * Cancellation also stops the local decompression stream, after fetch has finished.
- */
 export async function decodeModelResponse(
   response: Response,
   expectedBytes: number,
@@ -25,8 +21,6 @@ export async function decodeModelResponse(
   const cancel = () => {
     void reader.cancel(signal?.reason).catch(() => {});
   };
-  // Fill the final allocation directly; do not retain every decoded chunk and
-  // then duplicate the entire region buffer at the end of decompression.
   const buffer = new ArrayBuffer(expectedBytes),
     bytes = new Uint8Array(buffer);
   let length = 0;
@@ -50,7 +44,6 @@ export async function decodeModelResponse(
     reader.releaseLock();
   }
 }
-/** A failed worker cancels its siblings before any further chunk can start. */
 export async function loadModelChunks(
   count: number,
   load: (index: number) => Promise<void>,

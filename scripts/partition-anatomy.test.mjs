@@ -23,8 +23,6 @@ const gitFile = (filename) =>
   execFileSync('git', ['show', `${SOURCE_REVISION}:${filename}`], {maxBuffer: 30_000_000});
 
 test('unanchored occupancy bounds face, central pelvis and the connected elbow-to-hand windows', () => {
-  // Reuse an original identity with no concept membership to exercise spatial
-  // decisions independently of the source anchors that supplement real meshes.
   const sourcePart = atlas.parts.find((p) => p.id === 'FJ2259');
   const occupancy = ([x, y, z]) => {
     const buffer = Buffer.alloc(20);

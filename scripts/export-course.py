@@ -197,7 +197,6 @@ def bind_sources(root, bindings, *, verified_notes=None, capture_paths=None):
                 excerpt in capture_file.read_text(encoding="utf-8"),
                 f"{binding_id}: emphasis quotation is missing from its original capture",
             )
-            # The export needs the source route, not a second copy of the capture.
             bound["capture"] = {"path": capture_path, "route": route(capture_path)}
         result[binding_id] = bound
     require(bool(result), "noteBindings: cannot be empty")
@@ -252,7 +251,6 @@ def regional_context(value, selection_elements, concepts, part_ids, context):
         set(selection_elements).issubset(elements),
         f"{context}: region must contain every taught target",
     )
-    # Mesh lists belong to the generated snapshot, not a second authored ledger.
     require("elements" not in region, f"{context}.region: elements are derived from catalogue conceptIds")
     side = region.get("defaultSide")
     layer = region.get("defaultLayer")
@@ -422,7 +420,6 @@ def write_export(output, payload):
     return output
 
 
-# The transport never accepts a host, shell command, directory scan or vault root.
 REMOTE_READ = '''import os,sys
 from pathlib import Path
 p=Path(sys.argv[1]); limit=int(sys.argv[2])
@@ -501,7 +498,6 @@ def produce(manifest, catalog, output, reader=fetch_source, manifest_sha256=None
             'Authored course must be the explicit course.json inside the pinned canonical vault')
     course_entry = {'canonicalPath': overlay, 'sha256': manifest.get('overlaySha256'),
                     'bytes': 2 * 1024 * 1024, 'mime': 'application/json'}
-    # Overlay has a pinned hash but no declared byte count in the canonical manifest.
     course_raw = read_remote(overlay, course_entry['bytes']) if reader is fetch_source else reader(course_entry)
     course_entry['bytes'] = len(course_raw)
     checked_bytes(course_entry, course_raw)
@@ -512,7 +508,6 @@ def produce(manifest, catalog, output, reader=fetch_source, manifest_sha256=None
     require(not output.resolve().is_relative_to(repo), 'Private output must remain outside the repository')
     require(not output.exists() and not output.is_symlink(), 'Output already exists; select a fresh bundle path')
     require(output.parent.is_dir(), 'Output parent must already exist')
-    # A source-root-relative provenance key, not a retained second authored mapping.
     input_key = 'Notes/course-input.json'
     used, files = set(), {}
     with tempfile.TemporaryDirectory(prefix='.atlas-export-', dir=output.parent) as temporary:
@@ -542,7 +537,6 @@ def produce(manifest, catalog, output, reader=fetch_source, manifest_sha256=None
                 markdown = check_media(data, entry['mime'], kind)
                 used.add(key)
                 target = str(PurePosixPath(key).with_suffix('.md')) if kind == 'capture' else key
-                # Reuse the consumer's bounded relative path contract before any write.
                 relative = PurePosixPath(target)
                 require(not relative.is_absolute() and '\\' not in target
                         and all(p not in {'', '.', '..'} for p in target.split('/'))
@@ -580,7 +574,6 @@ def produce(manifest, catalog, output, reader=fetch_source, manifest_sha256=None
                     if kind == 'capture':
                         capture_paths[key] = target
         require(used == set(rows), 'Manifest includes sources not registered by this course')
-        # Notes and the provenance key still reserve their file paths.
         registered_paths = {*files, input_key}
         for name in registered_paths:
             require(

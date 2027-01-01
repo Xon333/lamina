@@ -262,7 +262,6 @@ export function CourseInspector({
     term?: CourseConcept;
     part?: Part;
   }[] = [];
-  // Keep the authored learning order, but never use that list as the region's visibility limit.
   for (const item of taught) {
     const elements = item.elements.filter((id) => scope.has(id));
     if (!elements.length) continue;

@@ -68,9 +68,7 @@ export function registerAtlasTools(atlas: Atlas, inspect: (concept: Concept) => 
   for (const tool of atlasTools(atlas, inspect)) {
     try {
       void Promise.resolve(context.registerTool(tool, {signal: lifecycle.signal})).catch(() => {});
-    } catch {
-      /* Optional browser capability; the visible UI remains available. */
-    }
+    } catch {}
   }
   return () => lifecycle.abort();
 }

@@ -24,8 +24,6 @@ const BASE_IDS = [
 ];
 const UPPER = ['shoulder', 'arm', 'elbow', 'forearm', 'wrist', 'hand'];
 const LOWER = ['hip', 'thigh', 'knee', 'leg', 'ankle', 'foot'];
-// Bounds use the catalogue's metres / Y-up pose. These are reproducible display
-// windows, not newly asserted anatomical boundaries or clipped meshes.
 export const SPATIAL_RULES = {
   units: 'metres',
   axes: 'Y up; source right is negative X',
@@ -121,15 +119,11 @@ function baseRegion(x, y, z) {
   if (y >= r.headMinY || inside(x, y, z, SPATIAL_RULES.lowerFace)) return 'head';
   if (y >= r.neckMinY && a < r.shoulderMinAbsX) return 'neck';
   if (y >= r.shoulderMinY && a >= r.shoulderMinAbsX) return 'shoulder';
-  // The elbow's existing occupancy window joins the arm and forearm envelopes.
-  // Its medial vertices must not fall through to trunk or hand classification.
   if (inside(x, y, z, SPATIAL_RULES.joints.elbow)) return y >= r.armMinY ? 'arm' : 'forearm';
   if (y >= r.armMinY && a >= r.armMedialXAtShoulder + (r.shoulderMinY - y) * r.armMedialSlope)
     return 'arm';
   if (y >= r.handMaxY && a >= r.forearmMedialXAtElbow + (r.armMinY - y) * r.forearmMedialSlope)
     return 'forearm';
-  // Above the hand window, its former lateral fallback belongs to forearm.
-  // Keep the correction below the elbow rather than widening the arm envelope.
   if (y >= r.handMaxY && y < r.armMinY && a >= r.handMinAbsX) return 'forearm';
   if (y >= r.handMinY && y <= r.handMaxY && a >= r.handMinAbsX) return 'hand';
   if (y >= r.thoraxMinY) return 'thorax';
@@ -155,8 +149,6 @@ export function assignRegions(atlas, chunks) {
       counts = new Map(),
       members = new Set(),
       acceptedSources = new Set();
-    // The one original skin mesh spans the entire body. Local downloads must
-    // not pull it in just because its vertices occur everywhere.
     const wholeSurface = part.id === 'FJ2810';
     if (wholeSurface) {
       members.add('body-surface');
@@ -183,8 +175,6 @@ export function assignRegions(atlas, chunks) {
           }
         }
       }
-      // Spine is an existing source-defined composite, including cervical and
-      // sacral vertebrae outside the posterior-trunk display window.
       for (const seed of seeds)
         if (seed.regionId === 'back') {
           members.add('back');
@@ -222,11 +212,6 @@ export function assignRegions(atlas, chunks) {
   });
 }
 
-/** Repack only raw source spans. No decoding/re-encoding of positions, normals,
- * or indices; no welding, simplification, new identities, or mesh splitting.
- * Groups have identical memberships: requesting any region cannot decode a
- * co-packaged mesh absent from that region. Side follows regionElements policy.
- */
 export function partitionAtlas(
   input,
   sourceChunks,
@@ -342,8 +327,6 @@ export function writePartition(directory) {
     fs.readFileSync(path.join(directory, path.basename(chunk.url))),
   );
   const {atlas, outputs} = partitionAtlas(input, sourceChunks, sourceCatalogBytes);
-  // Write and verify every new file before replacing the catalogue. Originals
-  // remain in Git; delete only superseded files named by the input catalogue.
   for (const output of outputs) {
     for (const [url, bytes] of [
       [output.descriptor.url, output.buffer],

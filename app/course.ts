@@ -157,9 +157,8 @@ function httpsUrl(value: unknown, context: string): string {
   return result;
 }
 
-// Matches urllib.parse.quote(..., safe='') used by SpaceO's exporter.
 export function hasControlCharacters(value: string): boolean {
-  // oxlint-disable-next-line no-control-regex -- Course paths and links reject ASCII controls.
+  // oxlint-disable-next-line no-control-regex
   return /[\u0000-\u001f\u007f]/u.test(value);
 }
 
@@ -169,7 +168,6 @@ export function encodeCourseText(value: string): string {
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }
-/** Explicit canonical note returns are limited to Obsidian's vault/file open command. */
 export function validateCanonicalNoteUrl(value: unknown): string {
   const result = text(value, 'Canonical note URL');
   let url: URL;
@@ -297,11 +295,6 @@ function orderedMeshUnion(
   return union;
 }
 
-/** Validate a generated snapshot against the actual catalogue; never accept authored terms as a snapshot.
- * The runtime supplies the Git blob SHA-1 computed over exact catalogue bytes. A browser can also
- * compute it with Web Crypto; an HTTP LAN browser relies on the trusted runtime and these membership checks.
- * The returned projection intentionally excludes unsupported fields and copied capture text.
- */
 export function validateCourseOverlay(
   input: unknown,
   atlas: Atlas,

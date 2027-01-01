@@ -1,4 +1,3 @@
-# Keep local course data and credentials out of any deployment build context.
 .git
 .env*
 .private-course

@@ -39,8 +39,6 @@ for (const p of manifest.parts) {
     normal = new Int16Array(b.buffer, b.byteOffset + p.normals, p.vertexCount * 3),
     indices = new Uint32Array(b.buffer, b.byteOffset + p.indices, p.indexCount);
   if (prefix === 'female') {
-    // HRA exports often duplicate vertices at triangle boundaries. Weld coincident positions
-    // before simplification, averaging their source normals for smooth anatomical surfaces.
     const map = new Map(),
       remap = new Uint32Array(p.vertexCount),
       wp = [],
@@ -65,7 +63,6 @@ for (const p of manifest.parts) {
     normal = new Int16Array(wn);
     indices = Uint32Array.from(indices, (i) => remap[i]);
   }
-  // Preserve each named mesh, narrow vessels, and small organs. Bound geometric error to 0.2% of each part's extent.
   const target = Math.max(96, Math.floor((p.indexCount * 0.22) / 3) * 3);
   const [simplified, error] = MeshoptSimplifier.simplify(
     indices,
@@ -103,7 +100,6 @@ manifest.optimized = {
   preservedMeshes: manifest.parts.length,
 };
 fs.writeFileSync(new URL(name, dir), JSON.stringify(manifest));
-// Remove only converter outputs superseded by the optimized chunks.
 for (const name of originals) fs.unlinkSync(new URL(name, dir));
 console.log(
   JSON.stringify({

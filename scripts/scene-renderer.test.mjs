@@ -1,5 +1,3 @@
-// Exercise the actual component effects and Three geometry with a fake GPU/DOM.
-// The integration owner verifies real WebGL deletion and visual contrast in preview.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test, vi} from 'vitest';
@@ -63,7 +61,7 @@ const {outputText} = ts.transpileModule(
     },
   },
 );
-// oxlint-disable-next-line typescript/no-implied-eval -- Run local renderer code against test-owned GPU and DOM mocks.
+// oxlint-disable-next-line typescript/no-implied-eval
 const loadRenderer = new Function('require', 'exports', outputText);
 function hooks(host) {
   const slots = [];
@@ -357,7 +355,6 @@ test('same-region selections reuse renderer, picker buffers and camera; context 
   assert.equal(shader.uniforms.selectionActive.value, 0);
   assert.equal(h.host.dataset.visibleParts, '2');
   assert.equal(h.host.dataset.highlightedParts, '0');
-  // Context-only views deliberately carry no target tint; manual and automatic rotation remain available.
   h.mount(atlas, {...state, context: state.scope, selected: ['part-1'], rotate: true});
   h.frame();
   assert.equal(h.host.dataset.highlightedParts, '0');
@@ -459,7 +456,6 @@ test('a failed chunk releases partially loaded anatomy, aborts siblings and bloc
   h.frame();
   assert.equal(h.host.dataset.loadedChunks, '1');
   assert.equal(h.host.dataset.pickerOwners, '1');
-  // Worker 0 has now started the fourth chunk, while the original siblings are still pending.
   completions.get('/1')(new Response(null, {status: 503}));
   await settle();
   assert.equal(h.host.dataset.loadState, 'error');
@@ -682,7 +678,6 @@ test('elbow hover redraws only when the tinted part changes and never revives a 
         ...options,
       }),
     );
-  // Both triangles coincide. Only the frontmost pick owner can show a label.
   assert.deepEqual(
     buttons.map((b) => b.tabIndex),
     [0, -1],

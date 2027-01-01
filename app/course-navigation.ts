@@ -29,7 +29,6 @@ export interface AtlasLink extends StudyFilters {
 export interface ResolvedAtlasLink extends AtlasLink {
   elements: string[];
   scopeElements?: string[];
-  // Surrounding anatomy is focused separately; it is never a highlighted objective.
   contextElements?: string[];
 }
 export class AtlasLinkError extends Error {
@@ -97,7 +96,6 @@ function validateLink(link: AtlasLink): void {
   requireLink(link.layer === undefined || isStudyLayer(link.layer), 'Invalid regional layer');
 }
 
-/** Empty hash opens the lightweight chooser. Invalid links must be shown as errors, not silently retargeted. */
 export function parseAtlasLink(hash: string): AtlasLink | null {
   const value = hash.startsWith('#') ? hash.slice(1) : hash;
   if (!value) return null;
@@ -236,9 +234,6 @@ export function resolveAtlasLink(
       requireLink(selection, 'This course has no available selections');
     }
     if (!selection && (concept || part)) {
-      // Existing note links name a taught target without a selection. Reuse its
-      // authored region so old links gain the same context as a list/canvas pick.
-      // Region membership alone must not authorize an unrelated legacy target.
       const term = course.concepts.find((item) =>
         concept ? item.id === concept.id : item.elements.includes(part!.id),
       );
@@ -273,7 +268,6 @@ export function resolveAtlasLink(
         (part && !scopeElements.includes(part.id)) ||
         (concept && !concept.elements.some((id) => scopeElements!.includes(id)))
       ) {
-        // A link to a non-bone must not silently select nothing under the default bone layer.
         requireLink(link.layer === undefined, 'The target is outside the selected layer or side');
         layer = 'all';
         scopeElements = region
@@ -343,7 +337,6 @@ export type AtlasRoute =
   | {status: 'pending'}
   | {status: 'scene'; resolved: ResolvedAtlasLink};
 
-/** No scene is authorized until its catalogue and (for UNI) verified course are ready. */
 export function resolveAtlasRoute(
   hash: string,
   atlas: Atlas | null,
@@ -370,7 +363,6 @@ function singleTargetSide(atlas: Atlas, ids: readonly string[]): 'left' | 'right
   return sides.size === 1 ? sides.values().next().value : undefined;
 }
 
-/** A pick can widen an active filter to show its target. Explicit hash filters stay strict. */
 function pickerFilters(
   atlas: Atlas,
   scope: string[],
@@ -406,7 +398,6 @@ function pickerElementIds(atlas: Atlas, target: PickerTarget): string[] {
   throw new AtlasLinkError('Unknown atlas target');
 }
 
-/** Reuse an active authored selection, then try the course order. */
 function courseTargetLink(
   atlas: Atlas,
   course: CourseOverlay,
@@ -434,7 +425,6 @@ function courseTargetLink(
   };
 }
 
-/** A picker target stays in an anatomical assembly, including picks outside the current region. */
 export function pickerTargetLink(
   atlas: Atlas,
   target: PickerTarget,
@@ -449,8 +439,6 @@ export function pickerTargetLink(
   if (current?.mode === 'explorer') return {mode: 'explorer', ...target, isolate: false};
   const preferred = current?.mode === 'region' ? current.regionId : undefined;
   const region = regionForElements(atlas, ids, preferred);
-  // A source concept spanning several regions has no honest single regional scope.
-  // Keep the current assembly and use a member mesh, or require the explicit Explorer.
   requireLink(
     region,
     'This structure spans multiple regions. Choose a member structure or open Full Body Explorer.',

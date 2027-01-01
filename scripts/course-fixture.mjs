@@ -1,4 +1,3 @@
-// Public synthetic fixture. No SpaceO terms, captures, course labels, or teaching assets.
 import {gitBlobSha} from '../server/git-blob.mjs';
 import {spaceoRoute} from '../app/course.ts';
 

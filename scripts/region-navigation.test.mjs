@@ -11,7 +11,6 @@ import {CAMERA_VIEWS, cameraViewOptions, defaultStudyView} from '../app/camera-v
 import {regionForElements} from '../app/atlas-regions.ts';
 import {createCourseFixture} from './course-fixture.mjs';
 
-// Only synthetic anatomy and course data. The private syllabus never enters this file.
 const parts = [
   {id: 'head-bone', name: 'skull', system: 'skeletal', conceptId: 'head-target'},
   {id: 'hand-right', name: 'right hand bone', system: 'skeletal', conceptId: 'hand-target'},

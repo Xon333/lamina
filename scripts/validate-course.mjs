@@ -1,4 +1,3 @@
-// Run with Node >=22.13: node --experimental-strip-types scripts/validate-course.mjs
 import assert from 'node:assert/strict';
 import {gitBlobSha} from '../server/git-blob.mjs';
 import {createCourseFixture} from './course-fixture.mjs';

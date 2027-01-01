@@ -11,11 +11,10 @@ export interface SceneGeometry {
 
 export function requestedGeometry(state: SceneState): string[] | undefined {
   const scope = state.scope ?? (state.context?.length ? state.context : undefined);
-  if (scope === undefined) return undefined; // Explorer loads the complete atlas.
+  if (scope === undefined) return undefined;
   return [...new Set([...scope, ...(state.context ?? []), ...state.selected])].sort();
 }
 
-/** Group renderer indices by original chunk. Keep every source descriptor intact. */
 export function projectGeometry(atlas: Atlas, requested: string[] | undefined): SceneGeometry {
   const ids = requested === undefined ? null : new Set(requested);
   const visibleParts = ids ? atlas.parts.filter((part) => ids.has(part.id)) : atlas.parts;

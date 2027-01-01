@@ -21,7 +21,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 test('the catalogue client retains the exact response bytes beside the parsed atlas', async () => {
   const {catalogue, payload} = runtimeFixture();
-  // TextDecoder strips the BOM before parsing. Catalogue identity includes it.
   const bytes = new TextEncoder().encode('\uFEFF' + new TextDecoder().decode(catalogue.bytes));
   const fetcher = vi.fn().mockResolvedValue(new Response(bytes));
   vi.stubGlobal('fetch', fetcher);

@@ -1,4 +1,3 @@
-/** Distinguish a tap from an orbit, pinch, pan, or canceled touch sequence. */
 export class PointerTap {
   private active = new Map<number, {x: number; y: number; threshold: number}>();
   private blocked = false;

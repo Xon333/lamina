@@ -27,7 +27,6 @@ function sourceText(value: string, label: string): string {
   return value;
 }
 
-/** Canonical returns take precedence over legacy derived native and Reader links. */
 export function noteSourceLinks(
   note: NoteSource,
   links: CourseLinks,
@@ -46,18 +45,13 @@ export function noteSourceLinks(
         heading: note.heading,
         vaultRoot: links.vaultRoot,
       });
-  } catch {
-    /* Keep other source routes usable. */
-  }
+  } catch {}
   try {
     if (links.noteBaseUrl) browser = spaceoSourceUrl(note.route, links.noteBaseUrl);
-  } catch {
-    /* Keep the exact unresolved destination visible. */
-  }
+  } catch {}
   return {native, browser, heading: note.heading};
 }
 
-/** `file` includes the exact heading before URI encoding; the path is relative to the observed vault root. */
 export function obsidianUrl(
   path: string,
   vaultName: string,
@@ -89,7 +83,6 @@ export function obsidianUrl(
   }
   return `obsidian://open?vault=${encodeCourseText(vaultName)}&file=${encodeCourseText(file)}`;
 }
-/** Connect an exported exact route to an existing repo-root web note service, if configured. */
 export function spaceoSourceUrl(route: string, baseUrl: string): string {
   const segments = route.split('#');
   requireSourceLink(segments.length <= 2, 'Invalid source route');
@@ -137,7 +130,6 @@ type CourseSource =
   | {kind: 'figure'; index: number}
   | {kind: 'capture'};
 
-/** Format URLs for registered bindings. PDF fragments belong to the browser. */
 export function courseSourceUrl(bindingId: string, source: CourseSource): string {
   const base = `${COURSE_SOURCE_PREFIX}${encodeCourseText(bindingId)}/${source.kind}`;
   if (source.kind === 'figure') {
@@ -154,7 +146,6 @@ export function courseSourceUrl(bindingId: string, source: CourseSource): string
   return base;
 }
 
-/** Canonical allowlist key for a raw, query-free request path. Decode the binding once. */
 export function courseSourceRequestKey(pathname: string): string | null {
   if (!pathname.startsWith(COURSE_SOURCE_PREFIX)) return null;
   const match = /^([^/]+)\/(pdf|capture|figure\/(0|[1-9]\d*))$/u.exec(
@@ -180,7 +171,6 @@ export function courseSourceRequestKey(pathname: string): string | null {
   return Number.isSafeInteger(index) ? courseSourceUrl(id, {kind: 'figure', index}) : null;
 }
 
-/** Physical PDF page, not the book's printed page number. No URL/path is inferred. */
 export function sourcePdfLabel(path: string, page: number): string {
   const filename = path
     .split('/')

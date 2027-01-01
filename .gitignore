@@ -1,30 +1,23 @@
-# dependencies
 /node_modules
 
-# testing
 /coverage
 
-# misc
 .DS_Store
 *.pem
 
-# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local environment
 .env*
 
-# deployment and generated files
 .vercel
 /dist/
 /outputs/
 /work/
 *.tsbuildinfo
 
-# Private UNI runtime inputs (never included in the public app)
 /.private-course/
 /.spaceo/
 /Notes/

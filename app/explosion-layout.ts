@@ -5,7 +5,6 @@ export interface LayoutCell {
   width: number;
   height: number;
 }
-/** Pack only visible source meshes. Every projected bounding box gets its own cell. */
 export function createExplosionLayout(parts: Part[], aspect = 1) {
   const cards = parts.map((p) => ({
     id: p.id,

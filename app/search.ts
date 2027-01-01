@@ -1,4 +1,3 @@
-/** Search only existing labels/identities; this is not a second terminology store. */
 export function normalizeSearchText(value: string): string {
   return value
     .normalize('NFKD')
@@ -15,7 +14,6 @@ export function matchesSearch(query: string, values: readonly (string | undefine
   return tokens.every((token) => text.includes(token));
 }
 
-/** Rank exact preferred/Latin/English names ahead of broader substring matches. */
 export function searchRank(query: string, values: readonly (string | undefined)[]): number {
   const normalized = normalizeSearchText(query);
   if (!normalized) return 2;

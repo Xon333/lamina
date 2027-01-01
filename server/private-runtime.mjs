@@ -1,4 +1,3 @@
-/** Optional local server for the existing static build. Private inputs are read only at runtime. */
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -117,7 +116,6 @@ async function boundedRead(filename, maxBytes) {
   }
 }
 
-/** Opens only a regular, contained file. The requested path is never a client input. */
 export async function openContainedFile(root, relative, extensions) {
   relativeFile(relative);
   const lexical = path.resolve(root, relative);
@@ -174,7 +172,6 @@ async function createCourseStore(config, reportError) {
       if (publicCandidate(snapshot, config) || publicCandidate(config.courseFile, config))
         throw new Error('Private snapshot must remain outside public and dist');
       const info = await stat(snapshot, {bigint: true});
-      // A deployment can replace dist without restarting Node. Recheck the catalogue served to browsers.
       const catalogPath = path.join(config.distRoot, 'models', 'atlas.json');
       const catalogInfo = await stat(catalogPath, {bigint: true});
       const currentCatalogSignature = `${catalogInfo.ino}:${catalogInfo.mtimeNs}:${catalogInfo.ctimeNs}:${catalogInfo.size}`;
@@ -209,7 +206,6 @@ async function createCourseStore(config, reportError) {
       lastSignature = signature;
       return lastState;
     } catch (error) {
-      // A failed update cannot keep serving the previous private snapshot or source allowlist.
       lastSignature = null;
       lastState = {status: 'invalid'};
       reportError(error);
@@ -328,7 +324,6 @@ async function sendFile(req, res, file, {isPrivate = false, coursePage = false} 
       `inline; filename*=UTF-8''${encodeURIComponent(path.basename(filename)).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
   else if (coursePage) headers['Cache-Control'] = 'private, no-store';
   else
-    // The public build allowlist admits only fingerprinted files under models/region-.
     headers['Cache-Control'] =
       filename.startsWith('assets/') || filename.startsWith('models/region-')
         ? 'public, max-age=31536000, immutable'
@@ -362,7 +357,6 @@ async function sendFile(req, res, file, {isPrivate = false, coursePage = false} 
 export async function createPrivateServer(options = {}) {
   const config = {...runtimeConfig({}, options.repoRoot || REPO_ROOT), ...options};
   config.distRoot = await realpath(config.distRoot);
-  // Report setup errors locally only; browser responses never expose absolute paths or source content.
   let previousError = '';
   const reportError =
     options.onError ||
@@ -447,7 +441,6 @@ export async function createPrivateServer(options = {}) {
         return;
       }
       let relative = pathname === '/' ? 'index.html' : pathname.slice(1);
-      // A file copied into dist after building must not silently become a public/static route.
       if (!approvedBuildFile(relative)) {
         if (
           path.extname(relative) ||
@@ -463,7 +456,6 @@ export async function createPrivateServer(options = {}) {
       try {
         file = await openContainedFile(config.distRoot, relative);
       } catch {
-        // Existing SPA routes may reload; missing models/assets must remain real 404s.
         if (
           path.extname(relative) ||
           relative.startsWith('models/') ||
