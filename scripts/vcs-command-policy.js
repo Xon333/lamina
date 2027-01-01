@@ -74,19 +74,11 @@ const NO_VERIFY_SHORTEST_PREFIX = '--no-veri'.length;
 
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/u;
 
-/** @typedef {{ text: string; operator: boolean; assignable: boolean }} Token */
-
-/**
- * @param {string} command
- * @returns {Token[][]}
- */
 const segmentsOf = (command) => {
-  /** @type {Token[][]} */
   const segments = [[]];
   let text = '';
   let started = false;
   let assignable = true;
-  /** @type {"'" | "\"" | null} */
   let quote = null;
 
   const current = () => segments.at(-1) ?? [];
@@ -146,16 +138,8 @@ const segmentsOf = (command) => {
   return segments.filter((segment) => segment.length > 0);
 };
 
-/**
- * @param {string} word
- * @returns {string}
- */
 const basename = (word) => word.slice(word.lastIndexOf('/') + 1);
 
-/**
- * @param {Token} token
- * @returns {boolean}
- */
 const disablesHooks = (token) => {
   if (!token.assignable || !ASSIGNMENT.test(token.text)) {
     return false;
@@ -170,10 +154,6 @@ const disablesHooks = (token) => {
   );
 };
 
-/**
- * @param {Token[]} words
- * @returns {Token[]}
- */
 const withoutPrefixes = (words) => {
   const index = words.findIndex(
     (token) =>
@@ -183,22 +163,10 @@ const withoutPrefixes = (words) => {
   return index === -1 ? [] : words.slice(index);
 };
 
-/**
- * @param {string} arg
- * @returns {boolean}
- */
 const isNoVerify = (arg) => arg.length >= NO_VERIFY_SHORTEST_PREFIX && NO_VERIFY.startsWith(arg);
 
-/**
- * @param {string} setting
- * @returns {boolean}
- */
 const setsHooksPath = (setting) => setting.split('=')[0]?.trim().toLowerCase() === 'core.hookspath';
 
-/**
- * @param {string[]} args
- * @returns {boolean}
- */
 const commitSkipsHooks = (args) => {
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? '';
@@ -235,10 +203,6 @@ const commitSkipsHooks = (args) => {
   return false;
 };
 
-/**
- * @param {string[]} args
- * @returns {boolean}
- */
 const configSetsHooksPath = (args) => {
   const key = args.findIndex(setsHooksPath);
 
@@ -257,10 +221,6 @@ const configSetsHooksPath = (args) => {
   );
 };
 
-/**
- * @param {string[]} args
- * @returns {boolean}
- */
 const gitSkipsHooks = (args) => {
   let index = 0;
 
@@ -303,10 +263,6 @@ const gitSkipsHooks = (args) => {
   return subcommand === 'config' && configSetsHooksPath(rest);
 };
 
-/**
- * @param {Token[]} segment
- * @returns {boolean}
- */
 const touchesHooksDirectory = (segment) => {
   const words = withoutPrefixes(segment.filter((token) => !token.operator));
   const program = basename(words[0]?.text ?? '');
@@ -325,11 +281,6 @@ const touchesHooksDirectory = (segment) => {
   });
 };
 
-/**
- * @param {Token[]} segment
- * @param {(command: string) => boolean} nested
- * @returns {boolean}
- */
 const segmentSkipsHooks = (segment, nested) => {
   if (segment.some(disablesHooks) || touchesHooksDirectory(segment)) {
     return true;
@@ -367,10 +318,6 @@ const segmentSkipsHooks = (segment, nested) => {
   return false;
 };
 
-/**
- * @param {string} command
- * @returns {boolean}
- */
 const skipsHooks = (command) =>
   segmentsOf(command).some((segment) => segmentSkipsHooks(segment, skipsHooks));
 
