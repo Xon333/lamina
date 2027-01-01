@@ -5,7 +5,7 @@
     {
       "id": "check-atlas",
       "name": "Check Atlas",
-      "command": "t3-check -- mise exec node@24 -- npm run verify",
+      "command": "if command -v t3-check >/dev/null 2>&1; then t3-check -- mise exec node@24 -- npm run verify; else mise exec node@24 -- npm run verify; fi",
       "icon": "test",
       "runOnWorktreeCreate": false,
       "runOnSettle": false
@@ -13,7 +13,7 @@
     {
       "id": "verify-e2e",
       "name": "Verify Atlas E2E",
-      "command": "t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run verify:e2e",
+      "command": "if [ \"$(uname -s)\" = Linux ] && command -v fleet-offload >/dev/null 2>&1; then t3-check -- mise exec node@24 -- sh -ec 'npm run verify && python3 -B -m unittest discover -s scripts -p test_export_course.py && node scripts/validate-atlas.mjs && node --experimental-strip-types scripts/validate-interactions.mjs' && fleet-offload -- mise exec node@24 -- sh -ec 'if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then npm ci; fi && npm run build && node scripts/validate-build-assets.mjs && npm run test:browser -- --public'; elif command -v t3-check >/dev/null 2>&1; then t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run verify:e2e; else mise exec node@24 -- npm run verify:e2e; fi",
       "icon": "test",
       "runOnWorktreeCreate": false,
       "runOnSettle": false
@@ -21,7 +21,7 @@
     {
       "id": "bench-baseline",
       "name": "Benchmark Atlas",
-      "command": "t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run --silent bench:baseline",
+      "command": "if [ \"$(uname -s)\" = Linux ] && command -v fleet-offload >/dev/null 2>&1; then commit=$(git rev-parse HEAD); dirty=$(git status --porcelain | grep -q . && echo 1 || echo 0); fleet-offload -- env ATLAS_GIT_COMMIT=\"$commit\" ATLAS_GIT_DIRTY=\"$dirty\" mise exec node@24 -- sh -ec 'if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then npm ci; fi && npm run --silent bench:baseline'; elif command -v t3-check >/dev/null 2>&1; then t3-check -- env ATLAS_SOFTWARE_GL=1 mise exec node@24 -- npm run --silent bench:baseline; else mise exec node@24 -- npm run --silent bench:baseline; fi",
       "icon": "test",
       "runOnWorktreeCreate": false,
       "runOnSettle": false
